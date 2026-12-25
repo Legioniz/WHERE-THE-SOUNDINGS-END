@@ -139,6 +139,7 @@ namespace WhereTheSoundingsEnd.Editor
             world.AddComponent<WhereTheSoundingsEnd.World.PhantomRadioController>();
             world.AddComponent<WhereTheSoundingsEnd.World.DreadAndApparitionDirector>();
             world.AddComponent<WhereTheSoundingsEnd.World.AnomalySignatureObserver>();
+            world.AddComponent<WhereTheSoundingsEnd.World.UnsettlingVfxDirector>();
             world.AddComponent<WhereTheSoundingsEnd.Boat.BilgePumpController>();
             AcousticWorldListener acoustic = world.AddComponent<AcousticWorldListener>();
             acoustic.Configure(seaState);
