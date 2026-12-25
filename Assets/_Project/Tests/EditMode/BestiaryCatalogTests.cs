@@ -19,7 +19,7 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
         [Test]
         public void AllEntries_HaveExistingFullArtAndBlackSilhouettePngs()
         {
-            Assert.That(BestiaryCatalogPolicy.Entries.Length, Is.EqualTo(8));
+            Assert.That(BestiaryCatalogPolicy.Entries.Length, Is.EqualTo(14));
             for (int i = 0; i < BestiaryCatalogPolicy.Entries.Length; i++)
             {
                 BestiaryEntryDefinition e = BestiaryCatalogPolicy.Entries[i];
@@ -28,6 +28,35 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
                 Assert.That(File.Exists(ResourceToDiskPath(e.SilhouetteResourcePath)), Is.True,
                     "Missing black silhouette for " + e.EntryId);
             }
+        }
+
+        [Test]
+        public void MythicLegends_MatchByIdAndHaveMythicLegendKind()
+        {
+            string[] legendIds =
+            {
+                "pale_leviathan",
+                "drowned_bell_keeper",
+                "blackrock_wyrm",
+                "shoals_kraken_arm",
+                "oarfish_sovereign",
+                "lantern_angler_god"
+            };
+
+            foreach (string id in legendIds)
+            {
+                Assert.That(BestiaryCatalogPolicy.MatchEntryId(id), Is.EqualTo(id));
+                BestiaryEntryDefinition entry;
+                Assert.That(BestiaryCatalogPolicy.TryGetById(id, out entry), Is.True, "Missing legend entry " + id);
+                Assert.That(entry.Kind, Is.EqualTo(BestiaryEntryKind.MythicLegend));
+            }
+
+            Assert.That(BestiaryCatalogPolicy.MatchEntryId("The Pale Leviathan"), Is.EqualTo("pale_leviathan"));
+            Assert.That(BestiaryCatalogPolicy.MatchEntryId("The Bell-Keeper"), Is.EqualTo("drowned_bell_keeper"));
+            Assert.That(BestiaryCatalogPolicy.MatchEntryId("Blackrock Wyrm"), Is.EqualTo("blackrock_wyrm"));
+            Assert.That(BestiaryCatalogPolicy.MatchEntryId("Shoals Kraken"), Is.EqualTo("shoals_kraken_arm"));
+            Assert.That(BestiaryCatalogPolicy.MatchEntryId("Oarfish Sovereign"), Is.EqualTo("oarfish_sovereign"));
+            Assert.That(BestiaryCatalogPolicy.MatchEntryId("The Trench Lantern"), Is.EqualTo("lantern_angler_god"));
         }
 
         [Test]

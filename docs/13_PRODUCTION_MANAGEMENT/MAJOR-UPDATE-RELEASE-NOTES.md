@@ -36,6 +36,10 @@
 - **Deck Anomalies:** `ColdSpot` (down to `-7.5°C`), `PhantomBell`, `WrongDepthEcho`, `BioluminescentWake`, and `HullKnock` (safe near harbour).
 - **Tiered Unsettling VFX (`Minor` → `Abyssal`):** zero-shader-stripping procedural vignette, salt-mist grain, edge frost, dread pulse, pale-cyan border shimmer, radio-static tear bands, rare distant lightning flashes, and atmosphere whispers (honoring `ReducedMotion`).
 
+### 5. Mythical & Legendary Creatures (`93` Total Runtime Art Assets)
+- Added 6 legendary encounters driven by `MythicalCreatureEncounterDirector`: *Oarfish Sovereign*, *Blackrock Wyrm*, *Shoals Kraken*, *The Bell-Keeper*, *The Pale Leviathan*, and *The Trench Lantern*, integrated with the progressive `[C]` catalog and black silhouettes.
+- Added **12 new PNG assets** (6 legendary creature cards + 6 corresponding black silhouette PNGs under `Assets/_Project/Resources/Art/silhouettes/`), bringing the runtime art pack to **`93` total PNGs**.
+
 ## Verification Gates
 - Static validators passing (`validate_project.py`, `validate_safeguards.py --self-test`).
-- **73 Edit Mode** + **2 Play Mode** test files ready for Unity `6000.3.28f1` clean import and execution per [UNITY-6-3-RELEASE-CHECKLIST.md](../14_TESTING_AND_QUALITY/UNITY-6-3-RELEASE-CHECKLIST.md).
+- **76 Edit Mode** + **2 Play Mode** test files ready for Unity `6000.3.28f1` clean import and execution per [UNITY-6-3-RELEASE-CHECKLIST.md](../14_TESTING_AND_QUALITY/UNITY-6-3-RELEASE-CHECKLIST.md).

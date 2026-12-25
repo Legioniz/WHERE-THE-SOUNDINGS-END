@@ -9,7 +9,8 @@ namespace WhereTheSoundingsEnd.Narrative
         CatchableFish,
         ShellfishOrFlora,
         AberrantSpecimen,
-        CreatureOrEntity
+        CreatureOrEntity,
+        MythicLegend
     }
 
     public enum BestiaryUnlockTier
@@ -134,7 +135,49 @@ namespace WhereTheSoundingsEnd.Narrative
                 1, 12f, 2, 35f, 4,
                 "Deep canyon margin and night waters past Blackrock Reach.",
                 "Hunts by acoustic pulse, wake vibration, and scent of carried fish.",
-                "Repeated foghorn blasts and high throttle draw it fast—cut engine and go silent.")
+                "Repeated foghorn blasts and high throttle draw it fast—cut engine and go silent."),
+            new BestiaryEntryDefinition(
+                "pale_leviathan", "The Pale Leviathan", BestiaryEntryKind.MythicLegend, "the_hollow_trench",
+                "Art/legends/pale_leviathan", "Art/silhouettes/pale_leviathan_silhouette",
+                1, 12f, 2, 35f, 3,
+                "Abyssal drop-off of the Hollow Trench, far beneath charted soundings.",
+                "An immense white silhouette that displaces the water in slow, silent swells.",
+                "Cut engine and extinguish the lamp if the bottom readout suddenly vanishes."),
+            new BestiaryEntryDefinition(
+                "drowned_bell_keeper", "The Bell-Keeper", BestiaryEntryKind.MythicLegend, "the_drowned_parish",
+                "Art/legends/drowned_bell_keeper", "Art/silhouettes/drowned_bell_keeper_silhouette",
+                1, 10f, 2, 30f, 3,
+                "Flooded spire and nave foundations of the Drowned Parish.",
+                "Drifts near submerged stonework; preceded by a low bronze tolling carried through the hull.",
+                "Old parish charts mark the belfry slack tide as the only safe passage."),
+            new BestiaryEntryDefinition(
+                "blackrock_wyrm", "Blackrock Wyrm", BestiaryEntryKind.MythicLegend, "blackrock_reach",
+                "Art/legends/blackrock_wyrm", "Art/silhouettes/blackrock_wyrm_silhouette",
+                1, 10f, 2, 28f, 3,
+                "Jagged basalt trenches and cold current seams along Blackrock Reach.",
+                "Coils through narrow rock chutes, surfacing briefly in foaming backwash.",
+                "Keep wide of the outer basalt shelves when fog hides the reef line."),
+            new BestiaryEntryDefinition(
+                "shoals_kraken_arm", "Shoals Kraken", BestiaryEntryKind.MythicLegend, "the_outer_shoals",
+                "Art/legends/shoals_kraken_arm", "Art/silhouettes/shoals_kraken_arm_silhouette",
+                1, 12f, 2, 32f, 3,
+                "Outer shoal shelves and night drop-offs beyond the last marker buoy.",
+                "Raises pale tentacle limbs to test drifting hulls and snare baited lines.",
+                "Heavy gear fouled beyond normal tension should be cut before it broaches the gunwale."),
+            new BestiaryEntryDefinition(
+                "oarfish_sovereign", "Oarfish Sovereign", BestiaryEntryKind.MythicLegend, "the_shallows",
+                "Art/legends/oarfish_sovereign", "Art/silhouettes/oarfish_sovereign_silhouette",
+                1, 8f, 2, 24f, 3,
+                "Calm morning flats and reef margins in the Shallows before storms.",
+                "A silver-ribboned giant crowned in crimson crest rays; glides serenely near the surface.",
+                "Fishermen read its appearance as a warning that deeper water is turning."),
+            new BestiaryEntryDefinition(
+                "lantern_angler_god", "The Trench Lantern", BestiaryEntryKind.MythicLegend, "the_hollow_trench",
+                "Art/legends/lantern_angler_god", "Art/silhouettes/lantern_angler_god_silhouette",
+                1, 14f, 2, 40f, 3,
+                "Lightless depths at the far edge of the Hollow Trench.",
+                "Hangs a steady, cold beacon beneath the keel that mimics a harbour channel marker.",
+                "Never steer toward an unchartable lantern when the compass needle starts to wander.")
         };
 
         public static bool TryGetById(string entryId, out BestiaryEntryDefinition entry)
@@ -158,6 +201,20 @@ namespace WhereTheSoundingsEnd.Narrative
         {
             if (string.IsNullOrWhiteSpace(itemIdOrName)) return null;
             string key = itemIdOrName.Trim().ToLowerInvariant();
+
+            // Check mythic legends before generic creature/seafood keywords
+            if (key.Contains("pale_leviathan") || key.Contains("pale leviathan"))
+                return "pale_leviathan";
+            if (key.Contains("bell_keeper") || key.Contains("bell-keeper") || key.Contains("bell keeper") || key.Contains("drowned_bell"))
+                return "drowned_bell_keeper";
+            if (key.Contains("blackrock_wyrm") || key.Contains("blackrock wyrm") || key.Contains("wyrm"))
+                return "blackrock_wyrm";
+            if (key.Contains("shoals_kraken") || key.Contains("shoals kraken") || key.Contains("kraken"))
+                return "shoals_kraken_arm";
+            if (key.Contains("oarfish_sovereign") || key.Contains("oarfish sovereign") || key.Contains("oarfish"))
+                return "oarfish_sovereign";
+            if (key.Contains("lantern_angler") || key.Contains("trench_lantern") || key.Contains("trench lantern") || key.Contains("angler_god") || key.Contains("angler god"))
+                return "lantern_angler_god";
 
             if (key.Contains("aberrant") || key.Contains("pale_eye") || key.Contains("mutat") || key.Contains("anomal"))
                 return "aberrant_fish";

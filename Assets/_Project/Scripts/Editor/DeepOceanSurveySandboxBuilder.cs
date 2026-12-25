@@ -139,6 +139,7 @@ namespace WhereTheSoundingsEnd.Editor
             world.AddComponent<WhereTheSoundingsEnd.World.FoghornController>();
             world.AddComponent<WhereTheSoundingsEnd.World.PhantomRadioController>();
             world.AddComponent<WhereTheSoundingsEnd.World.DreadAndApparitionDirector>();
+            world.AddComponent<WhereTheSoundingsEnd.World.MythicalCreatureEncounterDirector>();
             world.AddComponent<WhereTheSoundingsEnd.World.AnomalySignatureObserver>();
             world.AddComponent<WhereTheSoundingsEnd.World.UnsettlingVfxDirector>();
             world.AddComponent<WhereTheSoundingsEnd.Boat.BilgePumpController>();

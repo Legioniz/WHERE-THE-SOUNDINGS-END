@@ -19,7 +19,7 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.TitleBackdropPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.ChartBackgroundPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.WorkboatCardPath)), Is.True);
-            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(81));
+            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(93));
         }
 
         [Test]
@@ -139,12 +139,31 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
         }
 
         [Test]
+        public void Legends_ResolveAndExist()
+        {
+            string[] legends =
+            {
+                "pale_leviathan", "drowned_bell_keeper", "blackrock_wyrm",
+                "shoals_kraken_arm", "oarfish_sovereign", "lantern_angler_god"
+            };
+
+            foreach (string legend in legends)
+            {
+                string path = GameArtCatalog.ResolveLegendPath(legend);
+                Assert.That(path, Is.Not.Null.And.Not.Empty, "Missing legend mapping for " + legend);
+                Assert.That(File.Exists(ResourceToDiskPath(path)), Is.True, "Missing legend file for " + path);
+            }
+        }
+
+        [Test]
         public void Silhouettes_ResolveAndExist()
         {
             string[] silhouettes =
             {
                 "aberrant_fish", "abyssal_predator", "cod", "deep_squid",
-                "herring", "kelp", "lobster", "rockfish"
+                "herring", "kelp", "lobster", "rockfish",
+                "pale_leviathan", "drowned_bell_keeper", "blackrock_wyrm",
+                "shoals_kraken_arm", "oarfish_sovereign", "lantern_angler_god"
             };
 
             foreach (string entry in silhouettes)

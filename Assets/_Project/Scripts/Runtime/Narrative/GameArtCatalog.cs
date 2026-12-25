@@ -214,10 +214,45 @@ namespace WhereTheSoundingsEnd.Narrative
             return null;
         }
 
+        public static string ResolveLegendPath(string legendIdOrName)
+        {
+            if (string.IsNullOrWhiteSpace(legendIdOrName)) return null;
+            string key = legendIdOrName.Trim().ToLowerInvariant();
+
+            if (key.Contains("pale_leviathan") || key.Contains("pale leviathan"))
+                return "Art/legends/pale_leviathan";
+            if (key.Contains("bell_keeper") || key.Contains("bell-keeper") || key.Contains("bell keeper") || key.Contains("drowned_bell"))
+                return "Art/legends/drowned_bell_keeper";
+            if (key.Contains("blackrock_wyrm") || key.Contains("blackrock wyrm") || key.Contains("wyrm"))
+                return "Art/legends/blackrock_wyrm";
+            if (key.Contains("shoals_kraken") || key.Contains("shoals kraken") || key.Contains("kraken"))
+                return "Art/legends/shoals_kraken_arm";
+            if (key.Contains("oarfish_sovereign") || key.Contains("oarfish sovereign") || key.Contains("oarfish"))
+                return "Art/legends/oarfish_sovereign";
+            if (key.Contains("lantern_angler") || key.Contains("trench_lantern") || key.Contains("trench lantern") || key.Contains("angler_god") || key.Contains("angler god"))
+                return "Art/legends/lantern_angler_god";
+
+            return null;
+        }
+
         public static string ResolveSilhouettePath(string itemIdOrName)
         {
             if (string.IsNullOrWhiteSpace(itemIdOrName)) return null;
             string key = itemIdOrName.Trim().ToLowerInvariant();
+
+            // Check mythic legends before generic creature/seafood keywords
+            if (key.Contains("pale_leviathan") || key.Contains("pale leviathan"))
+                return "Art/silhouettes/pale_leviathan_silhouette";
+            if (key.Contains("bell_keeper") || key.Contains("bell-keeper") || key.Contains("bell keeper") || key.Contains("drowned_bell"))
+                return "Art/silhouettes/drowned_bell_keeper_silhouette";
+            if (key.Contains("blackrock_wyrm") || key.Contains("blackrock wyrm") || key.Contains("wyrm"))
+                return "Art/silhouettes/blackrock_wyrm_silhouette";
+            if (key.Contains("shoals_kraken") || key.Contains("shoals kraken") || key.Contains("kraken"))
+                return "Art/silhouettes/shoals_kraken_arm_silhouette";
+            if (key.Contains("oarfish_sovereign") || key.Contains("oarfish sovereign") || key.Contains("oarfish"))
+                return "Art/silhouettes/oarfish_sovereign_silhouette";
+            if (key.Contains("lantern_angler") || key.Contains("trench_lantern") || key.Contains("trench lantern") || key.Contains("angler_god") || key.Contains("angler god"))
+                return "Art/silhouettes/lantern_angler_god_silhouette";
 
             if (key.Contains("aberrant") || key.Contains("pale_eye") || key.Contains("mutat") || key.Contains("anomal"))
                 return "Art/silhouettes/aberrant_fish_silhouette";
@@ -241,7 +276,7 @@ namespace WhereTheSoundingsEnd.Narrative
 
         public static int CountKnownCatalogEntries()
         {
-            return 3 + 8 + 6 + 8 + 8 + 8 + 6 + 8 + 18 + 8;
+            return 3 + 8 + 6 + 8 + 8 + 8 + 6 + 8 + 18 + 8 + 6 + 6;
         }
     }
 }
