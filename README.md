@@ -48,9 +48,17 @@ Use **Tools > WHERE THE SOUNDINGS END > Rebuild Greyhaven Environment** after ch
 | Start dredging | G | Right trigger |
 | Sounding pulse | Q | Right shoulder |
 | Fishing hook/fight / salvage pull | Space / Enter | East face button |
+| Foghorn echo pulse | H | — |
+| Toggle phantom short-wave radio | V | — |
+| Toggle bilge pump | P | — |
 | Pause | Esc | Start |
 | Inventory | I | North face button |
+| Field Journal | J | HUD button / pointer |
+| Quest Log (Main & Side) | L | HUD button / pointer |
+| Fish Bounties & Batch Orders | B | HUD button / pointer |
 | Regional chart | M | HUD button / pointer |
+| New player guide | F1 | — |
+| Settings & expedition readiness | F2 | — |
 
 The shared Harvest Beat Input System action handles fishing strikes/fight pulls and dredging beats for keyboard and gamepad. The fishing loadout is selected through the on-screen panel; tiered tackle unlocks after five and twelve landed fish. The current Greyhaven habitat/depth resolver is a local-coordinate prototype approximation, not live bathymetry. At a stationary shore approach, Interact opens the Greyhaven dockside hub: select a location, inspect its furniture, and speak with its assigned resident without leaving the vessel. Escape or gamepad Start closes the dockside menu; inventory, chart, dialogue, pause and dockside panels are mutually exclusive. The regional chart opens with M after the vessel physically visits a region; unknown regions and undiscovered sites have no map marks, labels, bearings or compass guidance. Boat movement now uses inertia and water forces instead of direct velocity changes; its buoyancy is a lightweight four-point approximation, not a full fluid simulation.
 
@@ -77,6 +85,20 @@ The shared Harvest Beat Input System action handles fishing strikes/fight pulls 
 - A fog-of-war regional chart that unlocks a region only after physical entry, plots the vessel locally and marks only Sounding Rig-discovered sites; it does not provide GPS, compass or inter-region routes.
 - Five manual JSON save slots, backup recovery, a separate autosave file, schema migrations, and autosave lifecycle/checkpoint triggers.
 
+### Recent major update additions
+
+- **Art Pack & Presentation (`73` runtime PNGs in `Assets/_Project/Resources/Art/`):** painted title backdrop, nautical chart background, workboat card, 8 NPC/protagonist dialogue portraits, 6 regional mood plates, 8 historical artifacts, 8 equipment & supply items, 8 seafood/creature sprites, 6 structures, 8 procedural maritime UI icons, and 18 procedural junk/bait/rod/net/boat-upgrade icons — centralized through `GameArtCatalog` and auto-configured by `ConceptAndUiArtImporter`.
+- **Caught Fish 3D Model & Trophy Card:** `CaughtFishVisualPresenter` spawns a rotating, collider-free procedural 3D specimen prop above deck (distinct fish, crustacean, squid, kelp, and junk geometry) alongside a painterly catch card on landing.
+- **Gear, Junk & Upgrade Catalog (`24` entries):** junk debris, bait upgrades (`1.00×`–`1.45×` quality bonus, reduced junk snagging), rods, nets, tackle, and boat upgrades via `GearAndJunkCatalogPolicy`.
+- **Catch Freshness & Ice-Hold:** `CatchFreshnessMonitor` tracks spoilage with ice-pack (`-70%`) and kelp packing (`-30%`) bonuses across `Prime`, `Fresh`, `Soft`, and `Spoiled` grades.
+- **Fish Bounties & Batch Orders (`B`):** 5 trophy bounties and 5 bulk market deliveries wired directly to `SpatialCargoHold` and `EconomyWalletController`.
+- **Main Story (Acts I–IV) & 8 Side Quests (`L`):** `QuestCatalogAndTrackerPolicy` and `QuestLogOverlay` synced with `GreyhavenQuestController` inside existing save data.
+- **Voyage Rank & Unified Coordinator:** `MajorUpdateCoordinator` links landed catches to side-quest progress, catch-streak multipliers (up to `+25%`), bilge warnings, and 5 Voyage Ranks (`Deckhand` → `Abyssal Watcher`).
+- **New Player Guide (`F1`):** 6-step auto-advancing interactive onboarding card persisted in `PlayerPrefs`, paired with [New Player Guide](docs/01_GAME_DESIGN/NEW-PLAYER-GUIDE.md).
+- **Seamanship & Survival:** smoothed low-speed rudder authority, sea-state camera damping with `ReducedMotion` tilt gating, **Foghorn echoes (`H`)**, and **Bilge pump & flooding (`P`)**.
+- **Maritime Horror & Tiered VFX:** **Phantom short-wave radio (`V`)** with canon `11.0s` deep-water echo delay, distant fog apparitions & subtle compass drift, deck anomalies (`ColdSpot` down to `-7.5°C`, `PhantomBell`, `WrongDepthEcho`, `BioluminescentWake`, `HullKnock`), and procedural screen-space VFX (`Minor` → `Abyssal`) honoring `ReducedMotion`.
+- Full summary: [Major Update Release Notes](docs/13_PRODUCTION_MANAGEMENT/MAJOR-UPDATE-RELEASE-NOTES.md).
+
 ## Save and load foundation
 
 Runtime saves are stored outside the project in `Application.persistentDataPath/Saves/`:
@@ -92,6 +114,8 @@ The title/pause front end includes a player-facing manual save/load screen for f
 ## Project status and verification boundary
 
 The repository contains a connected prototype, not a complete 20-hour game. Full creature AI and population simulation, an interconnected regional travel network, the complete quest campaign, and site-specific physical hazard simulations remain incomplete. The economy is now connected in source: the generated 155-item seafood catalogue, catch legality and provenance, harvest permits, destination-specific market stock/pricing, atomic sales and purchases, fuel, repairs, equipment, contracts, research and expedition telemetry use the existing vessel, cargo, NPC and save systems. Greyhaven is the only generated market scene; physical terminals in the other destinations, Unity runtime validation and measured expedition-balance playtests remain open. Deep-ocean site markers are survey evidence; they do not yet implement the heat/chemistry/pressure/entanglement effects of vents, seeps, hydrates, brine pools, or wreck hazards.
+
+The repository currently contains **73 Edit Mode** and **2 Play Mode** test files plus static scaffold and safeguard checks (`validate_project.py`, `validate_safeguards.py --self-test`). Step-by-step clean-import, `.meta` / `packages-lock.json` generation, and Windows build verification are tracked in [Unity 6.3 Release Checklist](docs/14_TESTING_AND_QUALITY/UNITY-6-3-RELEASE-CHECKLIST.md).
 
 The static checks are:
 
@@ -129,6 +153,9 @@ AI agents must read `AGENTS.md` before modifying the project. Planned content an
 
 ## Design and technical references
 
+- [New Player Guide](docs/01_GAME_DESIGN/NEW-PLAYER-GUIDE.md)
+- [Major Update Release Notes](docs/13_PRODUCTION_MANAGEMENT/MAJOR-UPDATE-RELEASE-NOTES.md)
+- [Unity 6.3 Release Checklist](docs/14_TESTING_AND_QUALITY/UNITY-6-3-RELEASE-CHECKLIST.md)
 - [Game Design Document](docs/01_GAME_DESIGN/GAME-DESIGN-DOCUMENT.md)
 - [World Bible](docs/02_LORE_AND_WORLD/WORLD-BIBLE.md)
 - [Lore Guide](docs/02_LORE_AND_WORLD/LORE.md)
