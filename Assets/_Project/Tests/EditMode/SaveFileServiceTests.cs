@@ -485,6 +485,53 @@ namespace WhereTheSoundingsEnd.Tests
             Assert.That(loaded, Is.Null);
         }
 
+        [Test]
+        public void Save_RejectsMalformedOrDuplicateMarketStockEntries()
+        {
+            SaveGameData data = SaveGameData.CreateNew(1, "Greyhaven_Blockout");
+            data.economy.marketStocks.Add(new MarketStockSaveData
+            {
+                vendorId = "greyhaven.mara_venn",
+                itemId = "SUP-BAIT-WORM",
+                currentStock = -1,
+                targetStock = 10,
+                lastRestockDay = 1
+            });
+
+            SaveOperationResult negativeResult = _service.Save(1, data);
+            Assert.That(negativeResult.Success, Is.False);
+            Assert.That(negativeResult.Message, Does.Contain("market stock"));
+
+            data.economy.marketStocks[0].currentStock = 5;
+            data.economy.marketStocks.Add(new MarketStockSaveData
+            {
+                vendorId = "greyhaven.mara_venn",
+                itemId = "SUP-BAIT-WORM",
+                currentStock = 3,
+                targetStock = 10,
+                lastRestockDay = 1
+            });
+
+            SaveOperationResult duplicateResult = _service.Save(1, data);
+            Assert.That(duplicateResult.Success, Is.False);
+            Assert.That(duplicateResult.Message, Does.Contain("market stock"));
+        }
+
+        [Test]
+        public void TryPrepare_FlagsNewerSchemaVersionWithoutStringMatching()
+        {
+            SaveGameData data = SaveGameData.CreateNew(1, "Greyhaven_Blockout");
+            data.schemaVersion = SaveGameData.CurrentSchemaVersion + 1;
+
+            string error;
+            bool isNewer;
+            bool ok = SaveGameDataMigration.TryPrepare(data, out error, out isNewer);
+
+            Assert.That(ok, Is.False);
+            Assert.That(isNewer, Is.True);
+            Assert.That(error, Is.Not.Empty);
+        }
+
         private sealed class SnapshotValueParticipant : ISaveParticipant, ISaveDataValidator
         {
             private readonly bool _usesDayNumber;

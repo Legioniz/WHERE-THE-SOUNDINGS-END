@@ -127,11 +127,27 @@ namespace WhereTheSoundingsEnd.Persistence
                 FindObjectsInactive.Include,
                 FindObjectsSortMode.None);
 
-            List<ISaveParticipant> participants = new List<ISaveParticipant>();
+            List<MonoBehaviour> participantBehaviours = new List<MonoBehaviour>();
             for (int index = 0; index < behaviours.Length; index++)
             {
-                ISaveParticipant participant = behaviours[index] as ISaveParticipant;
-                if (participant != null) participants.Add(participant);
+                if (behaviours[index] is ISaveParticipant)
+                    participantBehaviours.Add(behaviours[index]);
+            }
+
+            // Deterministic ordering prevents intermittent cross-participant capture/restore issues.
+            participantBehaviours.Sort((a, b) =>
+            {
+                int typeCompare = string.CompareOrdinal(a.GetType().FullName, b.GetType().FullName);
+                if (typeCompare != 0) return typeCompare;
+                int nameCompare = string.CompareOrdinal(a.name, b.name);
+                if (nameCompare != 0) return nameCompare;
+                return a.GetInstanceID().CompareTo(b.GetInstanceID());
+            });
+
+            List<ISaveParticipant> participants = new List<ISaveParticipant>(participantBehaviours.Count);
+            for (int index = 0; index < participantBehaviours.Count; index++)
+            {
+                participants.Add((ISaveParticipant)participantBehaviours[index]);
             }
 
             return participants;

@@ -96,10 +96,11 @@ namespace WhereTheSoundingsEnd.Boat
             }
 
             // The hull can respond to waves, but the workboat should not tumble from small chop.
+            // Unity +Z is forward (roll axis) and +X is right (pitch axis).
             Vector3 localAngularVelocity = transform.InverseTransformDirection(body.angularVelocity);
             Vector3 stabilizingTorque =
-                -transform.right * (localAngularVelocity.x * rollDamping) -
-                transform.forward * (localAngularVelocity.z * pitchDamping);
+                -transform.right * (localAngularVelocity.x * pitchDamping) -
+                transform.forward * (localAngularVelocity.z * rollDamping);
             body.AddTorque(stabilizingTorque, ForceMode.Acceleration);
         }
 

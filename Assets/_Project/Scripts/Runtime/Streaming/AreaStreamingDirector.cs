@@ -81,6 +81,9 @@ namespace WhereTheSoundingsEnd.Streaming
             new List<StreamedAreaDefinition>();
         [SerializeField, Range(1, 3)] private int maximumConcurrentLoads = 1;
         [SerializeField, Min(0.05f)] private float distanceCheckInterval = 0.25f;
+        [Header("POV Predictive Preloading")]
+        [SerializeField, Min(0f)] private float povLookAheadMeters = 35f;
+        [SerializeField] private Camera trackedCamera;
 
         private sealed class AreaState
         {
@@ -237,9 +240,15 @@ namespace WhereTheSoundingsEnd.Streaming
             areas = definitions == null
                 ? new List<StreamedAreaDefinition>()
                 : new List<StreamedAreaDefinition>(definitions);
+            RebuildStates();
         }
 
         private void Awake()
+        {
+            RebuildStates();
+        }
+
+        private void RebuildStates()
         {
             states.Clear();
             HashSet<string> seenIds = new HashSet<string>(StringComparer.Ordinal);
@@ -304,17 +313,32 @@ namespace WhereTheSoundingsEnd.Streaming
             TryScheduleIdleAssetCleanup();
         }
 
+        private Vector3 GetViewForward()
+        {
+            if (trackedCamera == null) trackedCamera = Camera.main;
+            if (trackedCamera != null)
+            {
+                Vector3 camForward = trackedCamera.transform.forward;
+                Vector3 flat = new Vector3(camForward.x, 0f, camForward.z);
+                if (flat.sqrMagnitude > 0.0001f) return flat.normalized;
+            }
+            return trackedPlayer != null ? trackedPlayer.forward : Vector3.forward;
+        }
+
         private void EvaluateAreas()
         {
             Vector3 playerPosition = trackedPlayer.position;
+            Vector3 viewForward = GetViewForward();
 
             for (int i = 0; i < states.Count; i++)
             {
                 AreaState state = states[i];
                 StreamedAreaDefinition definition = state.Definition;
                 float distance = HorizontalDistance(playerPosition, definition.Center);
+                float preloadDistance = AreaStreamingPolicy.CalculateEffectivePreloadDistance(
+                    playerPosition, viewForward, definition.Center, povLookAheadMeters);
 
-                if (AreaStreamingPolicy.ShouldPreload(distance, definition.PreloadRadius))
+                if (AreaStreamingPolicy.ShouldPreload(preloadDistance, definition.PreloadRadius))
                 {
                     state.OutsideSince = -1f;
                     if (state.IsUnloading)
@@ -378,27 +402,37 @@ namespace WhereTheSoundingsEnd.Streaming
         {
             // Do not overlap scene activation with Unity's global unused-asset sweep.
             if (assetCleanupRoutine != null) return;
+            Vector3 playerPosition = trackedPlayer != null ? trackedPlayer.position : Vector3.zero;
+            Vector3 viewForward = GetViewForward();
             int concurrencyLimit = Mathf.Clamp(maximumConcurrentLoads, 1, 3);
             while (activeLoadCount < concurrencyLimit)
             {
                 AreaState next = null;
+                float bestPriority = float.NegativeInfinity;
                 for (int i = 0; i < states.Count; i++)
                 {
                     if (states[i].PendingLoad && !states[i].IsLoading &&
                         !states[i].IsLoaded && !states[i].IsUnloading && !states[i].Failed)
                     {
-                        float distance = trackedPlayer != null
-                            ? HorizontalDistance(trackedPlayer.position, states[i].Definition.Center)
+                        float preloadDistance = trackedPlayer != null
+                            ? AreaStreamingPolicy.CalculateEffectivePreloadDistance(
+                                playerPosition, viewForward, states[i].Definition.Center, povLookAheadMeters)
                             : float.PositiveInfinity;
                         if (!states[i].Definition.LoadAtStartup && !states[i].ExplicitlyRequested &&
-                            !AreaStreamingPolicy.ShouldPreload(distance, states[i].Definition.PreloadRadius))
+                            !AreaStreamingPolicy.ShouldPreload(preloadDistance, states[i].Definition.PreloadRadius))
                         {
                             states[i].PendingLoad = false;
                             continue;
                         }
 
-                        next = states[i];
-                        break;
+                        float priority = states[i].ExplicitlyRequested
+                            ? float.PositiveInfinity
+                            : AreaStreamingPolicy.CalculateViewPriority(playerPosition, viewForward, states[i].Definition.Center);
+                        if (next == null || priority > bestPriority)
+                        {
+                            next = states[i];
+                            bestPriority = priority;
+                        }
                     }
                 }
 
@@ -512,7 +546,7 @@ namespace WhereTheSoundingsEnd.Streaming
 
         private IEnumerator UnloadAreaRoutine(AreaState state)
         {
-            if (state == null || !state.IsLoaded || state.IsUnloading)
+            if (state == null || !state.IsLoaded || state.IsUnloading || state.ExplicitlyRequested)
                 yield break;
 
             float currentDistance = trackedPlayer != null
@@ -706,6 +740,7 @@ namespace WhereTheSoundingsEnd.Streaming
 
         private void OnDestroy()
         {
+            if (!gameObject.scene.isLoaded) return;
             for (int i = 0; i < states.Count; i++)
             {
                 AreaState state = states[i];

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WhereTheSoundingsEnd.Inventory;
 using WhereTheSoundingsEnd.Persistence;
 using WhereTheSoundingsEnd.World;
 using WhereTheSoundingsEnd.Economy;
@@ -43,7 +44,12 @@ namespace WhereTheSoundingsEnd.Boat
         private VesselEquipmentController equipmentController;
         private ExpeditionEconomyTelemetry economyTelemetry;
         private HarvestingMinigameController harvestingController;
+        private SpatialCargoHold cargoHold;
+        private HelmCountermeasureMode countermeasureMode = HelmCountermeasureMode.Normal;
         private Vector2 moveInput;
+
+        public HelmCountermeasureMode CountermeasureMode => countermeasureMode;
+        public void SetCountermeasureMode(HelmCountermeasureMode mode) { countermeasureMode = mode; }
 
         // Read-only presentation telemetry. The Rigidbody and force model remain authoritative.
         public float CurrentThrottle { get; private set; }
@@ -130,11 +136,16 @@ namespace WhereTheSoundingsEnd.Boat
                 economyTelemetry = GetComponent<ExpeditionEconomyTelemetry>();
             if (harvestingController == null)
                 harvestingController = GetComponent<HarvestingMinigameController>();
+            if (cargoHold == null)
+                cargoHold = GetComponent<SpatialCargoHold>();
 
             // Dredging is a stationary deck action; do not let fresh helm input carry the vessel
             // away from the site while the reserved pull is in progress.
             bool movementLocked = harvestingController != null && harvestingController.IsDredging;
-            float throttle = movementLocked ? 0f : Mathf.Clamp(moveInput.y, -1f, 1f);
+            float throttleCap = BoatLoadAndCountermeasurePolicy.GetThrottleCapForMode(countermeasureMode);
+            float throttle = movementLocked ? 0f : Mathf.Clamp(moveInput.y, -throttleCap, throttleCap);
+            BoatLoadModifiers loadMods = BoatLoadAndCountermeasurePolicy.CalculateLoadModifiers(
+                cargoHold != null ? cargoHold.Placements.Count : 0);
             if (fuelController != null)
             {
                 if (!fuelController.CanPropel) throttle = 0f;
@@ -184,8 +195,9 @@ namespace WhereTheSoundingsEnd.Boat
 
             float propulsion = BoatMovementMath.CalculatePropulsionAcceleration(
                 throttle, forwardSpeed, engineCondition, hullIntegrity,
-                maximumForwardSpeed, maximumReverseSpeed,
-                forwardAcceleration, reverseAcceleration, brakingAcceleration);
+                maximumForwardSpeed * loadMods.MaxSpeedMultiplier,
+                maximumReverseSpeed * loadMods.MaxSpeedMultiplier,
+                forwardAcceleration, reverseAcceleration, brakingAcceleration) * loadMods.AccelerationMultiplier;
             if (equipmentController != null)
                 propulsion *= equipmentController.EnginePowerMultiplier;
             if (Mathf.Abs(propulsion) > 0.0001f)
@@ -204,7 +216,7 @@ namespace WhereTheSoundingsEnd.Boat
             // The rudder needs water flowing past it. Prop wash gives a small response at low speed,
             // while reverse travel reverses the vessel's steering response.
             float rudderAuthority = BoatMovementMath.CalculateRudderAuthority(
-                forwardSpeed, throttle, propWashFlow, rudderFullFlowSpeed);
+                forwardSpeed, throttle, propWashFlow, rudderFullFlowSpeed) * loadMods.TurnAuthorityMultiplier;
             float travelDirection = Mathf.Abs(forwardSpeed) > 0.2f
                 ? Mathf.Sign(forwardSpeed)
                 : Mathf.Abs(throttle) > 0.05f ? Mathf.Sign(throttle) : 1f;

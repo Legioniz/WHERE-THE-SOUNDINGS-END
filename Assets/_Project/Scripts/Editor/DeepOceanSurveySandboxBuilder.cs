@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using WhereTheSoundingsEnd.Boat;
 using WhereTheSoundingsEnd.CameraSystem;
+using WhereTheSoundingsEnd.Core;
 using WhereTheSoundingsEnd.Inventory;
 using WhereTheSoundingsEnd.Persistence;
 using WhereTheSoundingsEnd.World;
@@ -119,23 +120,40 @@ namespace WhereTheSoundingsEnd.Editor
             BoatHydrodynamics hydrodynamics = boat.GetComponent<BoatHydrodynamics>();
             hydrodynamics.Configure(waterSurface);
             SpatialCargoHold cargoHold = boat.AddComponent<SpatialCargoHold>();
-            boat.AddComponent<VesselConditionController>();
+            VesselConditionController vesselCondition = boat.AddComponent<VesselConditionController>();
 
             SeaStateDirector seaState = world.AddComponent<SeaStateDirector>();
             seaState.Configure(body, null, null, cargoHold);
             world.AddComponent<SaveGameCoordinator>();
             world.AddComponent<AutosaveController>();
+            world.AddComponent<RandomStreamCoordinator>();
             AcousticWorldListener acoustic = world.AddComponent<AcousticWorldListener>();
             acoustic.Configure(seaState);
             world.AddComponent<FishermanAtmosphereDirector>();
 
             CreateSites(world.transform, regionId, markerMaterial);
+            Material remainsTimber = GetOrCreateMaterial("Survey_RemainsTimber.mat", new Color(0.24f, 0.20f, 0.16f));
+            Material remainsStone = GetOrCreateMaterial("Survey_RemainsStone.mat", new Color(0.18f, 0.20f, 0.21f));
+            Material remainsRust = GetOrCreateMaterial("Survey_RemainsRust.mat", new Color(0.32f, 0.19f, 0.14f));
+            Material remainsCanvas = GetOrCreateMaterial("Survey_RemainsCanvas.mat", new Color(0.42f, 0.42f, 0.39f));
+            RegionalPhysicalRemainsBuilder.BuildForRegion(
+                world.transform, regionId, remainsTimber, remainsStone, remainsRust, remainsCanvas);
+            RegionalPhysicalRemainsBuilder.BuildArtifactAnchors(world.transform, regionId);
+
             SoundingRigController soundingRig = boat.AddComponent<SoundingRigController>();
             soundingRig.Configure(controls, seaState, body);
             DeepOceanSiteInteractionController interactions =
                 boat.AddComponent<DeepOceanSiteInteractionController>();
             interactions.Configure(controls, seaState);
+            DeepOceanHazardController hazards = boat.AddComponent<DeepOceanHazardController>();
+            hazards.Configure(vesselCondition, seaState);
+            boat.AddComponent<MaritimeEventDirector>();
             boat.AddComponent<RegionalChartController>();
+
+            GameObject stalker = new GameObject(trench ? "Entity_Trench_Stalker" : "Entity_Shoals_Stalker");
+            stalker.transform.SetParent(world.transform, false);
+            stalker.transform.position = new Vector3(trench ? 120f : -110f, -0.35f, trench ? 90f : 75f);
+            stalker.AddComponent<IntelligentCreatureController>();
 
             BuildCameraAndLight(world.transform, boat.transform, trench, waterSurface);
             RenderSettings.ambientLight = trench

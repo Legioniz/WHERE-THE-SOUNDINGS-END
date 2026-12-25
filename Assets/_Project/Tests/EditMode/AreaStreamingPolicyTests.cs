@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 using WhereTheSoundingsEnd.Streaming;
 
 namespace WhereTheSoundingsEnd.Tests
@@ -65,6 +66,33 @@ namespace WhereTheSoundingsEnd.Tests
                 "", "5", "greyhaven.harbour", "5"), Is.False);
             Assert.That(StreamedAreaSceneRoot.MatchesIdentityAndRevision(
                 "greyhaven.harbour", "5", "greyhaven.harbour", ""), Is.False);
+        }
+
+        [Test]
+        public void EffectivePreloadDistance_ShortensAheadOfPlayerPov()
+        {
+            Vector3 player = Vector3.zero;
+            Vector3 forward = Vector3.forward;
+            Vector3 aheadArea = new Vector3(0f, 0f, 100f);
+            Vector3 behindArea = new Vector3(0f, 0f, -100f);
+
+            float aheadDist = AreaStreamingPolicy.CalculateEffectivePreloadDistance(player, forward, aheadArea, 35f);
+            float behindDist = AreaStreamingPolicy.CalculateEffectivePreloadDistance(player, forward, behindArea, 35f);
+
+            Assert.That(aheadDist, Is.EqualTo(65f).Within(0.01f));
+            Assert.That(behindDist, Is.EqualTo(100f).Within(0.01f));
+        }
+
+        [Test]
+        public void ViewPriority_RanksForwardAreaAboveBehindAreaAtSameDistance()
+        {
+            Vector3 player = Vector3.zero;
+            Vector3 forward = Vector3.forward;
+
+            float aheadPriority = AreaStreamingPolicy.CalculateViewPriority(player, forward, new Vector3(0f, 0f, 80f));
+            float behindPriority = AreaStreamingPolicy.CalculateViewPriority(player, forward, new Vector3(0f, 0f, -80f));
+
+            Assert.That(aheadPriority, Is.GreaterThan(behindPriority));
         }
     }
 }

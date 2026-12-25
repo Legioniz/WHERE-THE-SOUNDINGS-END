@@ -1,4 +1,5 @@
 using UnityEngine;
+using WhereTheSoundingsEnd.Core;
 
 namespace WhereTheSoundingsEnd.World
 {
@@ -14,6 +15,20 @@ namespace WhereTheSoundingsEnd.World
         {
             return !float.IsNaN(roll) && !float.IsInfinity(roll) &&
                    roll >= 0f && roll < Probability;
+        }
+
+        public static bool ShouldTriggerWithPity(
+            float roll,
+            int consecutiveMisses,
+            float bonusPerMiss = 0.015f,
+            float maxProbability = 0.16f)
+        {
+            if (float.IsNaN(roll) || float.IsInfinity(roll) || roll < 0f)
+                return false;
+
+            float effective = PityCounterPolicy.CalculateEffectiveProbability(
+                Probability, consecutiveMisses, bonusPerMiss, maxProbability);
+            return roll < effective;
         }
 
         public static float RemapIncidentRoll(float roll)

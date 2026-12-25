@@ -201,8 +201,7 @@ namespace WhereTheSoundingsEnd.Streaming
             if (instance == null)
             {
                 if (state.All.Count >= state.Maximum) return false;
-                instance = CreateInstance(state);
-                if (instance != null && state.Available.Count > 0) state.Available.Dequeue();
+                instance = CreateInstance(state, enqueue: false);
             }
             if (instance == null) return false;
 
@@ -293,7 +292,7 @@ namespace WhereTheSoundingsEnd.Streaming
             }
         }
 
-        private GameObject CreateInstance(PoolState state)
+        private GameObject CreateInstance(PoolState state, bool enqueue = true)
         {
             if (state == null || state.Prefab == null || state.All.Count >= state.Maximum)
                 return null;
@@ -301,7 +300,8 @@ namespace WhereTheSoundingsEnd.Streaming
             instance.name = state.Prefab.name + "_Pooled";
             instance.SetActive(false);
             state.All.Add(instance);
-            state.Available.Enqueue(instance);
+            if (enqueue)
+                state.Available.Enqueue(instance);
             return instance;
         }
 

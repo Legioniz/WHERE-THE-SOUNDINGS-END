@@ -11,6 +11,9 @@ namespace WhereTheSoundingsEnd.Core
         private ulong _state;
         private readonly ulong _increment;
 
+        public ulong State => _state;
+        public ulong Increment => _increment;
+
         public Pcg32Random(ulong seed, ulong stream = 54UL)
         {
             _state = 0UL;
@@ -18,6 +21,18 @@ namespace WhereTheSoundingsEnd.Core
             NextUInt();
             _state = unchecked(_state + seed);
             NextUInt();
+        }
+
+        private Pcg32Random(ulong state, ulong increment, bool rawState)
+        {
+            _state = state;
+            _increment = increment | 1UL;
+        }
+
+        /// <summary>Restores a generator from a previously saved raw PCG state and increment.</summary>
+        public static Pcg32Random FromState(ulong state, ulong increment)
+        {
+            return new Pcg32Random(state, increment, true);
         }
 
         public uint NextUInt()
@@ -35,6 +50,27 @@ namespace WhereTheSoundingsEnd.Core
         public double NextDouble()
         {
             return NextUInt() * (1.0 / 4294967296.0);
+        }
+
+        /// <summary>Returns a float in the half-open interval [0, 1).</summary>
+        public float NextFloat()
+        {
+            return (float)NextDouble();
+        }
+
+        /// <summary>Returns a float in [minInclusive, maxInclusive].</summary>
+        public float NextRange(float minInclusive, float maxInclusive)
+        {
+            if (float.IsNaN(minInclusive) || float.IsInfinity(minInclusive) ||
+                float.IsNaN(maxInclusive) || float.IsInfinity(maxInclusive))
+            {
+                return 0f;
+            }
+
+            if (maxInclusive <= minInclusive)
+                return minInclusive;
+
+            return minInclusive + (maxInclusive - minInclusive) * NextFloat();
         }
 
         /// <summary>Returns an unbiased integer in [minInclusive, maxExclusive).</summary>

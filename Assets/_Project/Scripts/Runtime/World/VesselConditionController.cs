@@ -190,14 +190,37 @@ namespace WhereTheSoundingsEnd.World
             engineCondition = Mathf.Clamp(engineCondition + Mathf.Max(0f, amount), 0f, 100f);
         }
 
+        public void ApplyWear(float hullWear, float engineWear, string report = null)
+        {
+            bool changed = false;
+            if (!float.IsNaN(hullWear) && !float.IsInfinity(hullWear) && hullWear > 0f)
+            {
+                hullIntegrity = Mathf.Clamp(hullIntegrity - hullWear, 0f, 100f);
+                changed = true;
+            }
+            if (!float.IsNaN(engineWear) && !float.IsInfinity(engineWear) && engineWear > 0f)
+            {
+                engineCondition = Mathf.Clamp(engineCondition - engineWear, 0f, 100f);
+                changed = true;
+            }
+            if (changed && !string.IsNullOrWhiteSpace(report))
+                lastDamageReport = report;
+        }
+
+        private GUIStyle cachedConditionStyle;
+
         private void OnGUI()
         {
-            GUIStyle style = new GUIStyle(GUI.skin.label)
+            if (cachedConditionStyle == null)
             {
-                fontSize = 13,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = hullIntegrity < 35f ? new Color(1f, 0.42f, 0.32f) : new Color(0.82f, 0.86f, 0.79f) }
-            };
+                cachedConditionStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold
+                };
+            }
+            cachedConditionStyle.normal.textColor = hullIntegrity < 35f ? new Color(1f, 0.42f, 0.32f) : new Color(0.82f, 0.86f, 0.79f);
+            GUIStyle style = cachedConditionStyle;
             GUI.Box(new Rect(18, 78, 390, 68), GUIContent.none);
             GUI.Label(new Rect(29, 81, 172, 20), "HULL  " + Mathf.RoundToInt(hullIntegrity) + "%", style);
             GUI.Label(new Rect(210, 81, 172, 20), "ENGINE  " + Mathf.RoundToInt(engineCondition) + "%", style);

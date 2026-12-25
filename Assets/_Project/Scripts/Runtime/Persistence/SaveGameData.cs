@@ -344,7 +344,14 @@ namespace WhereTheSoundingsEnd.Persistence
 
         public static bool TryPrepare(SaveGameData data, out string error)
         {
+            bool isNewerSchemaVersion;
+            return TryPrepare(data, out error, out isNewerSchemaVersion);
+        }
+
+        public static bool TryPrepare(SaveGameData data, out string error, out bool isNewerSchemaVersion)
+        {
             error = null;
+            isNewerSchemaVersion = false;
             if (data == null)
             {
                 error = "The save data is empty or could not be deserialized.";
@@ -359,6 +366,7 @@ namespace WhereTheSoundingsEnd.Persistence
 
             if (data.schemaVersion > SaveGameData.CurrentSchemaVersion)
             {
+                isNewerSchemaVersion = true;
                 error = "This save was created by a newer game version and cannot be loaded by this build.";
                 return false;
             }
@@ -526,7 +534,8 @@ namespace WhereTheSoundingsEnd.Persistence
                 data.dialogue.stringVariables.Count,
                 data.dialogue.boolVariables.Count,
                 data.dialogue.completedNodeIds.Count,
-                data.economy.processedTransactionIds.Count
+                data.economy.processedTransactionIds.Count,
+                data.economy.marketStocks.Count
             };
             for (int index = 0; index < collectionCounts.Length; index++)
             {
@@ -862,6 +871,21 @@ namespace WhereTheSoundingsEnd.Persistence
                     variable.variableName.Length > MaximumStringLength)
                 {
                     error = "The save contains an invalid Yarn bool variable at index " + index + ".";
+                    return false;
+                }
+            }
+
+            HashSet<string> marketStockKeys = new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0; index < data.economy.marketStocks.Count; index++)
+            {
+                MarketStockSaveData stock = data.economy.marketStocks[index];
+                if (stock == null ||
+                    string.IsNullOrWhiteSpace(stock.vendorId) || stock.vendorId.Length > 256 ||
+                    string.IsNullOrWhiteSpace(stock.itemId) || stock.itemId.Length > 256 ||
+                    stock.currentStock < 0 || stock.targetStock < 0 || stock.lastRestockDay < 1 ||
+                    !marketStockKeys.Add(stock.vendorId + "|" + stock.itemId))
+                {
+                    error = "The save contains a malformed or duplicate market stock entry at index " + index + ".";
                     return false;
                 }
             }

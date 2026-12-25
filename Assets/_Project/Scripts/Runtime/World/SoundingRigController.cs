@@ -383,16 +383,21 @@ namespace WhereTheSoundingsEnd.World
                     };
         }
 
+        private GUIStyle cachedReadingStyle;
+
         private void OnGUI()
         {
-            GUIStyle style = new GUIStyle(GUI.skin.label)
+            if (cachedReadingStyle == null)
             {
-                fontSize = 13,
-                wordWrap = true,
-                normal = { textColor = new Color(0.76f, 0.86f, 0.86f) }
-            };
+                cachedReadingStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    wordWrap = true,
+                    normal = { textColor = new Color(0.76f, 0.86f, 0.86f) }
+                };
+            }
             GUI.Label(new Rect(20f, Screen.height - 148f, 510f, 102f),
-                "SOUNDING RIG  [Q]\n" + latestReading, style);
+                "SOUNDING RIG  [Q]\n" + latestReading, cachedReadingStyle);
         }
 
         private void OnDisable()

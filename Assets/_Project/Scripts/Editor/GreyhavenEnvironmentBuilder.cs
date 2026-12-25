@@ -853,6 +853,8 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
             coordinator.transform.SetParent(parent, false);
             coordinator.AddComponent<SaveGameCoordinator>();
             coordinator.AddComponent<AutosaveController>();
+            coordinator.AddComponent<WhereTheSoundingsEnd.Core.RandomStreamCoordinator>();
+            coordinator.AddComponent<WhereTheSoundingsEnd.Narrative.GreyhavenQuestController>();
             return coordinator.AddComponent<YarnDialogueSaveParticipant>();
         }
 
@@ -950,6 +952,7 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
 
             // Persistent chart discovery belongs to the vessel, not streamed scenery roots.
             boat.gameObject.AddComponent<RegionalChartController>();
+            boat.gameObject.AddComponent<MaritimeEventDirector>();
         }
 
         private static void BuildHarbourmaster(

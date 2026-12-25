@@ -55,6 +55,15 @@ namespace WhereTheSoundingsEnd.World
             readingText = transcriptionOrNote ?? string.Empty;
         }
 
+        public ArtifactInstabilitySnapshot EvaluateInstability(
+            float hourOfDay,
+            float seaDisturbance,
+            float panicLevel,
+            float harshness)
+        {
+            return ArtifactInstabilityPolicy.Evaluate(hourOfDay, seaDisturbance, panicLevel, harshness);
+        }
+
         public string BuildInspectionText(bool previouslyInspected)
         {
             string heading = previouslyInspected

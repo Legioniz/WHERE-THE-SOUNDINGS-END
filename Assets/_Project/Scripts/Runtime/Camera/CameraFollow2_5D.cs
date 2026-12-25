@@ -34,8 +34,20 @@ namespace WhereTheSoundingsEnd.CameraSystem
         [SerializeField, Range(0.0f, 5.0f)] private float maximumWaveTilt = 1.5f;
         [SerializeField, Min(0.01f)] private float rotationSmoothTime = 0.34f;
 
+        [Header("Dynamic framing & accessibility")]
+        [SerializeField, Min(0.0f)] private float speedZoomOutAmount = 5.5f;
+        [SerializeField, Min(0.05f)] private float zoomSmoothTime = 0.55f;
+        [SerializeField, Range(0.0f, 1.0f)] private float shakeIntensity;
+        [SerializeField] private bool reducedMotion;
+
         private Vector3 smoothVelocity;
         private Vector3 rotationSmoothVelocity;
+        private Camera cachedCamera;
+        private float baseOrthoSize;
+        private float zoomVelocity;
+
+        public bool ReducedMotion { get => reducedMotion; set => reducedMotion = value; }
+        public void SetShakeIntensity(float normalized) { shakeIntensity = Mathf.Clamp01(normalized); }
 
         public Transform Target
         {
@@ -55,6 +67,8 @@ namespace WhereTheSoundingsEnd.CameraSystem
         private void Awake()
         {
             ResolveTargetBody();
+            cachedCamera = GetComponent<Camera>();
+            if (cachedCamera != null) baseOrthoSize = cachedCamera.orthographicSize;
         }
 
         private void OnValidate()
@@ -92,11 +106,25 @@ namespace WhereTheSoundingsEnd.CameraSystem
             // The hull already heaves through buoyancy. Do not add a second camera wave-height
             // offset; follow the physical vessel motion and use only a restrained surface tilt.
             Vector3 desiredPosition = target.position + offset + movementLead;
+            if (!reducedMotion && shakeIntensity > 0.001f)
+            {
+                desiredPosition += CameraFollowMath.CalculateStormShakeOffset(
+                    Time.unscaledTime, shakeIntensity, 0.85f);
+            }
             transform.position = Vector3.SmoothDamp(
                 transform.position,
                 desiredPosition,
                 ref smoothVelocity,
                 smoothTime);
+
+            if (cachedCamera != null && cachedCamera.orthographic && baseOrthoSize > 0.1f)
+            {
+                float speed = new Vector2(vesselVelocity.x, vesselVelocity.z).magnitude;
+                float targetOrtho = CameraFollowMath.CalculateDynamicOrthoSize(
+                    baseOrthoSize, speed, 8.5f, reducedMotion ? 0f : speedZoomOutAmount);
+                cachedCamera.orthographicSize = Mathf.SmoothDamp(
+                    cachedCamera.orthographicSize, targetOrtho, ref zoomVelocity, zoomSmoothTime);
+            }
 
             float turnBank = targetBody != null
                 ? CameraFollowMath.CalculateTurnBank(
@@ -156,6 +184,31 @@ namespace WhereTheSoundingsEnd.CameraSystem
             float safeSensitivity = Mathf.Max(0.0f, sensitivity);
             float safeMaximum = Mathf.Max(0.0f, maximumBankDegrees);
             return Mathf.Clamp(-angularVelocityY * safeSensitivity, -safeMaximum, safeMaximum);
+        }
+
+        public static float CalculateDynamicOrthoSize(
+            float baseOrthoSize,
+            float horizontalSpeed,
+            float referenceMaxSpeed,
+            float maximumZoomOut)
+        {
+            float safeBase = Mathf.Max(1.0f, baseOrthoSize);
+            float safeMaxSpeed = Mathf.Max(0.1f, referenceMaxSpeed);
+            float speedRatio = Mathf.Clamp01(Mathf.Max(0.0f, horizontalSpeed) / safeMaxSpeed);
+            return safeBase + Mathf.Max(0.0f, maximumZoomOut) * speedRatio;
+        }
+
+        public static Vector3 CalculateStormShakeOffset(
+            float timeSeconds,
+            float intensity,
+            float maxAmplitudeMeters)
+        {
+            float safeIntensity = Mathf.Clamp01(intensity);
+            if (safeIntensity <= 0.0001f) return Vector3.zero;
+            float amp = Mathf.Max(0.0f, maxAmplitudeMeters) * safeIntensity;
+            float x = Mathf.Sin(timeSeconds * 17.3f) * amp;
+            float z = Mathf.Cos(timeSeconds * 13.7f) * amp;
+            return new Vector3(x, 0.0f, z);
         }
     }
 }

@@ -176,15 +176,20 @@ namespace WhereTheSoundingsEnd.World
             }
         }
 
+        private GUIStyle cachedInspectionStyle;
+
         private void OnGUI()
         {
             if (string.IsNullOrEmpty(latestInspection)) return;
-            GUIStyle style = new GUIStyle(GUI.skin.label)
+            if (cachedInspectionStyle == null)
             {
-                fontSize = 12, wordWrap = true,
-                normal = { textColor = new Color(0.82f, 0.86f, 0.84f) }
-            };
-            GUI.Label(new Rect(20f, Screen.height - 250f, 560f, 150f), latestInspection, style);
+                cachedInspectionStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 12, wordWrap = true,
+                    normal = { textColor = new Color(0.82f, 0.86f, 0.84f) }
+                };
+            }
+            GUI.Label(new Rect(20f, Screen.height - 250f, 560f, 150f), latestInspection, cachedInspectionStyle);
         }
     }
 

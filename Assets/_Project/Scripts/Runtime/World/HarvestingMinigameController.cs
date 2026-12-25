@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WhereTheSoundingsEnd.Core;
 using WhereTheSoundingsEnd.Inventory;
 using WhereTheSoundingsEnd.World;
 
@@ -38,6 +39,19 @@ namespace WhereTheSoundingsEnd.World
         private FishingSystemDirector fishingSystem;
         private SalvageSite activeSalvageSite;
         private string activeSalvageReservationId;
+        private RandomStreamCoordinator randomCoordinator;
+        private Pcg32Random fallbackRng;
+
+        private Pcg32Random GetRandom()
+        {
+            if (randomCoordinator == null)
+                randomCoordinator = FindFirstObjectByType<RandomStreamCoordinator>();
+            if (randomCoordinator != null)
+                return randomCoordinator.GetStream(SeededRandomRegistry.HarvestingStreamId);
+            if (fallbackRng == null)
+                fallbackRng = new Pcg32Random(SeededRandomRegistry.Hash64(SeededRandomRegistry.HarvestingStreamId), 56UL);
+            return fallbackRng;
+        }
 
         public bool IsActionActive => action != HarvestActionType.None;
         public bool IsDredging => action == HarvestActionType.Dredging;
@@ -170,7 +184,7 @@ namespace WhereTheSoundingsEnd.World
             beatIndex = 0;
             successfulBeats = 0;
             beatTimer = 0f;
-            targetPhase = Random.Range(0.18f, 0.82f);
+            targetPhase = GetRandom().NextRange(0.18f, 0.82f);
             needlePhase = 0f;
             status = type == HarvestActionType.Fishing
                 ? "FISHING: strike when the needle enters the marked arc."
@@ -202,7 +216,7 @@ namespace WhereTheSoundingsEnd.World
             }
 
             beatTimer = 0f;
-            targetPhase = Random.Range(0.12f, 0.88f);
+            targetPhase = GetRandom().NextRange(0.12f, 0.88f);
         }
 
         private void CompleteAction()
@@ -268,7 +282,7 @@ namespace WhereTheSoundingsEnd.World
 
             if (candidates.Count == 0) return "No fish catalogue entries are available here.";
 
-            CargoItemDefinition catchDefinition = candidates[Random.Range(0, candidates.Count)];
+            CargoItemDefinition catchDefinition = candidates[GetRandom().NextInt(0, candidates.Count)];
             string instanceId;
             if (!cargoHold.TryPlaceFirstFit(catchDefinition.ItemId, 1, quality, 1f, out instanceId))
                 return "The hold is full or damaged. The catch slips away.";
@@ -286,7 +300,7 @@ namespace WhereTheSoundingsEnd.World
                     candidates.Add(definitions[i]);
 
             if (candidates.Count == 0) return "No salvage definitions are available.";
-            CargoItemDefinition item = candidates[Random.Range(0, candidates.Count)];
+            CargoItemDefinition item = candidates[GetRandom().NextInt(0, candidates.Count)];
             int quantity = quality >= 0.82f ? 2 : 1;
             string instanceId;
             if (!cargoHold.TryPlaceFirstFit(item.ItemId, quantity, quality, 1f, out instanceId))
@@ -307,16 +321,22 @@ namespace WhereTheSoundingsEnd.World
             return "SALVAGED: " + item.DisplayName + " ×" + quantity;
         }
 
+        private GUIStyle cachedStatusStyle;
+        private GUIStyle cachedHeadingStyle;
+
         private void OnGUI()
         {
             if (action == HarvestActionType.None)
             {
-                GUIStyle style = new GUIStyle(GUI.skin.label)
+                if (cachedStatusStyle == null)
                 {
-                    fontSize = 13,
-                    normal = { textColor = new Color(0.86f, 0.86f, 0.78f) }
-                };
-                GUI.Label(new Rect(20, Screen.height - 42, 520, 24), status, style);
+                    cachedStatusStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        fontSize = 13,
+                        normal = { textColor = new Color(0.86f, 0.86f, 0.78f) }
+                    };
+                }
+                GUI.Label(new Rect(20, Screen.height - 42, 520, 24), status, cachedStatusStyle);
                 return;
             }
 
@@ -324,13 +344,17 @@ namespace WhereTheSoundingsEnd.World
             Rect rect = new Rect(Screen.width * 0.5f - size * 0.5f,
                 Screen.height * 0.72f - size * 0.5f, size, size);
             GUI.Box(new Rect(rect.x - 72, rect.y - 54, size + 144, size + 100), GUIContent.none);
-            GUIStyle heading = new GUIStyle(GUI.skin.label)
+            if (cachedHeadingStyle == null)
             {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 14,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.white }
-            };
+                cachedHeadingStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 14,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = Color.white }
+                };
+            }
+            GUIStyle heading = cachedHeadingStyle;
             GUI.Label(new Rect(rect.x - 72, rect.y - 47, size + 144, 22),
                 action == HarvestActionType.Fishing ? "FISHING — STRIKE" : "DREDGING — PULL", heading);
 

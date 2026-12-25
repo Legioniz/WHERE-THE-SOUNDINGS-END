@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using WhereTheSoundingsEnd.Inventory;
 using WhereTheSoundingsEnd.Core;
 using WhereTheSoundingsEnd.Persistence;
+using WhereTheSoundingsEnd.Streaming;
 
 namespace WhereTheSoundingsEnd.World
 {
@@ -40,6 +41,8 @@ namespace WhereTheSoundingsEnd.World
         [SerializeField] private Color nightFog = new Color(0.025f, 0.045f, 0.065f);
 
         private readonly WorldClock worldClock = new WorldClock();
+        private RandomStreamCoordinator randomCoordinator;
+        private Pcg32Random fallbackRng;
         private double timeOfDaySeconds;
         private float seaDisturbance;
         private float weatherFogPressure;
@@ -94,12 +97,23 @@ namespace WhereTheSoundingsEnd.World
             return true;
         }
 
+        private Pcg32Random GetRandom()
+        {
+            if (randomCoordinator == null)
+                randomCoordinator = FindFirstObjectByType<RandomStreamCoordinator>();
+            if (randomCoordinator != null)
+                return randomCoordinator.GetStream(SeededRandomRegistry.SeaStateStreamId);
+            if (fallbackRng == null)
+                fallbackRng = new Pcg32Random(SeededRandomRegistry.Hash64(SeededRandomRegistry.SeaStateStreamId), 54UL);
+            return fallbackRng;
+        }
+
         private void Awake()
         {
             RefreshSceneTargets();
             if (timeOfDaySeconds <= 0.0)
                 timeOfDaySeconds = startingHour * 3600.0;
-            weatherShiftCooldown = Random.Range(900f, 1500f);
+            weatherShiftCooldown = GetRandom().NextRange(900f, 1500f);
         }
 
         private void EnsureTransientPool(string address)
@@ -138,7 +152,15 @@ namespace WhereTheSoundingsEnd.World
         {
             RestoreSoundscapeBaselines();
             sceneLights = FindObjectsByType<Light>(FindObjectsSortMode.None);
-            soundscapeSources = FindObjectsByType<AudioSource>(FindObjectsSortMode.None);
+            AudioSource[] allSources = FindObjectsByType<AudioSource>(FindObjectsSortMode.None);
+            List<AudioSource> ambientSources = new List<AudioSource>(allSources.Length);
+            for (int i = 0; i < allSources.Length; i++)
+            {
+                // Warp looping ambience only so one-shot SFX and sonar pings keep their pitch/volume.
+                if (allSources[i] != null && allSources[i].loop)
+                    ambientSources.Add(allSources[i]);
+            }
+            soundscapeSources = ambientSources.ToArray();
             sourceBasePitch = new float[soundscapeSources.Length];
             sourceBaseVolume = new float[soundscapeSources.Length];
             for (int i = 0; i < soundscapeSources.Length; i++)
@@ -190,7 +212,7 @@ namespace WhereTheSoundingsEnd.World
         public bool RollAberration()
         {
             float chance = FishingSimulationPolicy.CalculateAberrationChance(panicLevel, seaDisturbance);
-            return Random.value < chance;
+            return GetRandom().NextFloat() < chance;
         }
 
         private void Update()
@@ -235,11 +257,12 @@ namespace WhereTheSoundingsEnd.World
             weatherShiftCooldown -= gameDelta;
             if (weatherShiftCooldown > 0f) return;
 
-            weatherShiftCooldown = Random.Range(1800f, 3600f);
-            if (Random.value < 0.34f)
+            Pcg32Random rng = GetRandom();
+            weatherShiftCooldown = rng.NextRange(1800f, 3600f);
+            if (rng.NextFloat() < 0.34f)
             {
-                weatherFogPressure = Random.Range(0.55f, 0.95f);
-                fogRemainingGameSeconds = Random.Range(720f, 1200f);
+                weatherFogPressure = rng.NextRange(0.55f, 0.95f);
+                fogRemainingGameSeconds = rng.NextRange(720f, 1200f);
             }
             else
             {
@@ -324,8 +347,9 @@ namespace WhereTheSoundingsEnd.World
             if (panicLevel < 0.72f || hallucinationCooldown > 0f || vesselBody == null || !IsNight)
                 return;
 
-            hallucinationCooldown = Random.Range(55f, 105f);
-            if (panicLevel > 0.9f && Random.value < 0.34f)
+            Pcg32Random rng = GetRandom();
+            hallucinationCooldown = rng.NextRange(55f, 105f);
+            if (panicLevel > 0.9f && rng.NextFloat() < 0.34f)
             {
                 birdEventPending = true;
                 birdEventCountdown = 105f;
@@ -333,7 +357,7 @@ namespace WhereTheSoundingsEnd.World
                 return;
             }
 
-            bool leviathan = Random.value < 0.38f;
+            bool leviathan = rng.NextFloat() < 0.38f;
             latestOmen = leviathan
                 ? "A vast shadow passes beneath the swell."
                 : "A reef shape moves against the swell.";
@@ -341,8 +365,8 @@ namespace WhereTheSoundingsEnd.World
             // Visual-only obstruction; reuse the cached object instead of allocating each omen.
             Vector3 forward = vesselBody.transform.forward;
             Vector3 side = vesselBody.transform.right;
-            Vector3 position = vesselBody.position + forward * Random.Range(22f, 36f) +
-                               side * Random.Range(-13f, 13f);
+            Vector3 position = vesselBody.position + forward * rng.NextRange(22f, 36f) +
+                               side * rng.NextRange(-13f, 13f);
             if (addressablePhantom != null && addressablePrefabPool != null)
             {
                 addressablePrefabPool.Return(addressablePhantom);
@@ -407,7 +431,7 @@ namespace WhereTheSoundingsEnd.World
                     exposedFish.Add(placement);
             }
             if (exposedFish.Count == 0) return false;
-            CargoPlacement stolen = exposedFish[Random.Range(0, exposedFish.Count)];
+            CargoPlacement stolen = exposedFish[GetRandom().NextInt(0, exposedFish.Count)];
             CargoPlacement removed;
             return cargoHold.TryRemove(stolen.instanceId, out removed);
         }
@@ -457,7 +481,7 @@ namespace WhereTheSoundingsEnd.World
                     bird.name = "Phantom_Seabird";
                     bird.transform.SetParent(pooledBirdSwarm.transform, false);
                     bird.transform.localPosition = new Vector3(
-                        Random.Range(-5f, 5f), Random.Range(-1f, 2f), Random.Range(-5f, 5f));
+                        VisualRandom.Range(-5f, 5f), VisualRandom.Range(-1f, 2f), VisualRandom.Range(-5f, 5f));
                     bird.transform.localScale = new Vector3(0.45f, 0.18f, 0.8f);
                     Collider birdCollider = bird.GetComponent<Collider>();
                     if (birdCollider != null) birdCollider.enabled = false;
@@ -471,7 +495,7 @@ namespace WhereTheSoundingsEnd.World
                 {
                     Transform bird = pooledBirdSwarm.transform.GetChild(i);
                     bird.localPosition = new Vector3(
-                        Random.Range(-5f, 5f), Random.Range(-1f, 2f), Random.Range(-5f, 5f));
+                        VisualRandom.Range(-5f, 5f), VisualRandom.Range(-1f, 2f), VisualRandom.Range(-5f, 5f));
                 }
             }
             pooledBirdSwarm.SetActive(true);
@@ -527,6 +551,9 @@ namespace WhereTheSoundingsEnd.World
             if (phantomMaterial != null) Destroy(phantomMaterial);
         }
 
+        private GUIStyle cachedHudTextStyle;
+        private GUIStyle cachedOmenTextStyle;
+
         private void OnGUI()
         {
             float hour = CurrentHour;
@@ -536,12 +563,16 @@ namespace WhereTheSoundingsEnd.World
             int twelveHour = displayHour % 12;
             if (twelveHour == 0) twelveHour = 12;
 
-            GUIStyle text = new GUIStyle(GUI.skin.label)
+            if (cachedHudTextStyle == null)
             {
-                fontSize = 15,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.88f, 0.86f, 0.76f) }
-            };
+                cachedHudTextStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 15,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = new Color(0.88f, 0.86f, 0.76f) }
+                };
+            }
+            GUIStyle text = cachedHudTextStyle;
             GUI.Box(new Rect(18, 18, 190, 54), GUIContent.none);
             GUI.Label(new Rect(30, 23, 170, 24),
                 "DAY " + DayNumber +
@@ -558,9 +589,12 @@ namespace WhereTheSoundingsEnd.World
 
             if (!string.IsNullOrEmpty(latestOmen) && panicLevel >= 0.72f)
             {
-                GUIStyle omen = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
-                omen.normal.textColor = new Color(0.88f, 0.72f, 0.64f);
-                GUI.Label(new Rect(Screen.width * 0.5f - 240, 72, 480, 36), latestOmen, omen);
+                if (cachedOmenTextStyle == null)
+                {
+                    cachedOmenTextStyle = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                    cachedOmenTextStyle.normal.textColor = new Color(0.88f, 0.72f, 0.64f);
+                }
+                GUI.Label(new Rect(Screen.width * 0.5f - 240, 72, 480, 36), latestOmen, cachedOmenTextStyle);
             }
         }
 

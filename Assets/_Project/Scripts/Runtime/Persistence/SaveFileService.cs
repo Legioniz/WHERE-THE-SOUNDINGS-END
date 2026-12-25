@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEngine;
+using WhereTheSoundingsEnd.Core;
 
 namespace WhereTheSoundingsEnd.Persistence
 {
@@ -64,6 +65,8 @@ namespace WhereTheSoundingsEnd.Persistence
 
         private readonly string _saveDirectory;
         private readonly object _syncRoot = new object();
+        private bool _hasLastAutosaveFingerprint;
+        private ulong _lastAutosaveFingerprint;
 
         public string SaveDirectory
         {
@@ -144,6 +147,29 @@ namespace WhereTheSoundingsEnd.Persistence
                         return SaveOperationResult.Failed("Unity could not serialize the " + label + " data.");
                     }
 
+                    if (slotNumber == 0 && File.Exists(destination))
+                    {
+                        // Ignore savedAtUtc when checking if autosave content meaningfully changed.
+                        string originalTimestamp = data.savedAtUtc;
+                        data.savedAtUtc = string.Empty;
+                        ulong contentHash = SmartSavePolicy.ComputeContentFingerprint(JsonUtility.ToJson(data, false));
+                        data.savedAtUtc = originalTimestamp;
+                        if (!SmartSavePolicy.ShouldWriteAutosave(_hasLastAutosaveFingerprint, _lastAutosaveFingerprint, contentHash))
+                        {
+                            return SaveOperationResult.Succeeded("Skipped unchanged autosave.");
+                        }
+                        _lastAutosaveFingerprint = contentHash;
+                        _hasLastAutosaveFingerprint = true;
+                    }
+                    else if (slotNumber == 0)
+                    {
+                        string originalTimestamp = data.savedAtUtc;
+                        data.savedAtUtc = string.Empty;
+                        _lastAutosaveFingerprint = SmartSavePolicy.ComputeContentFingerprint(JsonUtility.ToJson(data, false));
+                        data.savedAtUtc = originalTimestamp;
+                        _hasLastAutosaveFingerprint = true;
+                    }
+
                     Directory.CreateDirectory(_saveDirectory);
                     byte[] bytes = new UTF8Encoding(false).GetBytes(json);
                     if (bytes.Length > MaximumSaveFileBytes)
@@ -155,16 +181,11 @@ namespace WhereTheSoundingsEnd.Persistence
                     using (FileStream stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
                     {
                         stream.Write(bytes, 0, bytes.Length);
-                        stream.Flush();
+                        stream.Flush(true);
                     }
 
                     if (File.Exists(destination))
                     {
-                        if (File.Exists(backup))
-                        {
-                            File.Delete(backup);
-                        }
-
                         try
                         {
                             File.Replace(temporary, destination, backup);
@@ -213,21 +234,22 @@ namespace WhereTheSoundingsEnd.Persistence
             {
                 string backupPath = primaryPath + ".bak";
                 string primaryError;
+                bool isNewerSchemaVersion;
 
-                if (TryReadValidFile(primaryPath, slotNumber, out data, out primaryError))
+                if (TryReadValidFile(primaryPath, slotNumber, out data, out primaryError, out isNewerSchemaVersion))
                 {
                     return SaveOperationResult.Succeeded("Loaded " + label + ".");
                 }
 
-                if (primaryError != null &&
-                    primaryError.IndexOf("newer game version", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (isNewerSchemaVersion)
                 {
                     return SaveOperationResult.Failed(primaryError);
                 }
 
                 string backupError;
+                bool backupIsNewer;
                 SaveGameData backupData;
-                if (TryReadValidFile(backupPath, slotNumber, out backupData, out backupError))
+                if (TryReadValidFile(backupPath, slotNumber, out backupData, out backupError, out backupIsNewer))
                 {
                     data = backupData;
                     return SaveOperationResult.Succeeded(
@@ -256,6 +278,7 @@ namespace WhereTheSoundingsEnd.Persistence
                     TryDelete(path);
                     TryDelete(path + ".bak");
                     TryDelete(path + ".tmp");
+                    _hasLastAutosaveFingerprint = false;
                     return SaveOperationResult.Succeeded("Deleted autosave.");
                 }
                 catch (Exception exception)
@@ -320,10 +343,12 @@ namespace WhereTheSoundingsEnd.Persistence
             string path,
             int slotNumber,
             out SaveGameData data,
-            out string error)
+            out string error,
+            out bool isNewerSchemaVersion)
         {
             data = null;
             error = "File does not exist.";
+            isNewerSchemaVersion = false;
 
             if (!File.Exists(path))
             {
@@ -349,7 +374,7 @@ namespace WhereTheSoundingsEnd.Persistence
 
                 SaveGameData candidate = JsonUtility.FromJson<SaveGameData>(json);
 
-                if (!SaveGameDataMigration.TryPrepare(candidate, out error))
+                if (!SaveGameDataMigration.TryPrepare(candidate, out error, out isNewerSchemaVersion))
                 {
                     return false;
                 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WhereTheSoundingsEnd.Core;
 using WhereTheSoundingsEnd.Inventory;
 using WhereTheSoundingsEnd.Economy;
 using WhereTheSoundingsEnd.Persistence;
@@ -104,6 +105,10 @@ namespace WhereTheSoundingsEnd.World
         private EconomyWalletController wallet;
         private ExpeditionEconomyTelemetry economyTelemetry;
         private WorldVisualPoolDirector worldVisuals;
+        private RandomStreamCoordinator randomCoordinator;
+        private Pcg32Random fallbackRng;
+        private FishingGroundDefinition[] authoredGrounds = Array.Empty<FishingGroundDefinition>();
+        private float authoredGroundDepthOverride = -1f;
         private GameObject activeFishSchoolVisual;
         private float localFishingDisturbance;
         private double lastDisturbanceGameSeconds;
@@ -119,6 +124,7 @@ namespace WhereTheSoundingsEnd.World
         private int baitIndex;
         private int totalCatches;
         private float waitTimer;
+        private int consecutiveDryCasts;
         private float phaseTimer;
         private float targetPhase;
         private float tension;
@@ -208,6 +214,17 @@ namespace WhereTheSoundingsEnd.World
             harvestBeatAction = controls != null ? controls.FindAction("HarvestBeat", false) : null;
         }
 
+        private Pcg32Random GetRandom()
+        {
+            if (randomCoordinator == null)
+                randomCoordinator = FindFirstObjectByType<RandomStreamCoordinator>();
+            if (randomCoordinator != null)
+                return randomCoordinator.GetStream(SeededRandomRegistry.FishingStreamId);
+            if (fallbackRng == null)
+                fallbackRng = new Pcg32Random(SeededRandomRegistry.Hash64(SeededRandomRegistry.FishingStreamId), 55UL);
+            return fallbackRng;
+        }
+
         private void OnEnable()
         {
             AcousticEventBus.SignalEmitted += HandleAcousticSignal;
@@ -221,6 +238,7 @@ namespace WhereTheSoundingsEnd.World
             wallet = GetComponent<EconomyWalletController>();
             economyTelemetry = GetComponent<ExpeditionEconomyTelemetry>();
             worldVisuals = FindFirstObjectByType<WorldVisualPoolDirector>();
+            authoredGrounds = FindObjectsByType<FishingGroundDefinition>(FindObjectsSortMode.None);
             if (seaState == null) seaState = FindFirstObjectByType<SeaStateDirector>();
             if (harvestBeatAction == null && controls != null)
                 harvestBeatAction = controls.FindAction("HarvestBeat", false);
@@ -255,12 +273,10 @@ namespace WhereTheSoundingsEnd.World
             bool sameGround = hasFishingGround &&
                 string.Equals(castRegionId, lastFishingRegionId, StringComparison.OrdinalIgnoreCase) &&
                 Vector3.Distance(castPoint, lastFishingGroundPosition) <= 30f;
-            if (!sameGround) localFishingDisturbance = 0f;
-            lastFishingGroundPosition = castPoint;
-            lastFishingRegionId = castRegionId;
-            hasFishingGround = true;
-            activeHabitat = DetermineHabitat(castPoint);
-            if (seaweedHarvest && activeHabitat != FishHabitat.Kelp)
+            float castDisturbance = sameGround ? localFishingDisturbance : 0f;
+            float candidateDepth;
+            FishHabitat candidateHabitat = ResolveGroundAndDepth(castPoint, castRegionId, out candidateDepth);
+            if (seaweedHarvest && candidateHabitat != FishHabitat.Kelp)
             {
                 status = "SEAWEED HARVESTING REQUIRES A KELP BED. Change grounds before setting the line.";
                 return false;
@@ -285,8 +301,16 @@ namespace WhereTheSoundingsEnd.World
                 return false;
             }
 
+            localFishingDisturbance = castDisturbance;
+            lastFishingGroundPosition = castPoint;
+            lastFishingRegionId = castRegionId;
+            hasFishingGround = true;
+            activeHabitat = candidateHabitat;
+
             EnsurePopulationStocks();
-            estimatedDepth = EstimateDepth(activeHabitat) * TechniqueDepthMultiplier(technique);
+            estimatedDepth = (authoredGroundDepthOverride > 0f ? authoredGroundDepthOverride : candidateDepth) *
+                             TechniqueDepthMultiplier(technique);
+            authoredGroundDepthOverride = -1f;
             hookedFish = null;
             tension = 0.35f;
             fatigue = 0f;
@@ -294,9 +318,10 @@ namespace WhereTheSoundingsEnd.World
             fightBeats = 0;
             successfulBeats = 0;
             missedBites = 0;
-            waitTimer = UnityEngine.Random.Range(biteWaitMinimum, Mathf.Max(biteWaitMinimum, biteWaitMaximum)) *
+            waitTimer = GetRandom().NextRange(biteWaitMinimum, Mathf.Max(biteWaitMinimum, biteWaitMaximum)) *
                         TechniqueBiteWaitMultiplier(technique) *
-                        FishingSimulationPolicy.CalculateDisturbedBiteWaitMultiplier(localFishingDisturbance);
+                        FishingSimulationPolicy.CalculateDisturbedBiteWaitMultiplier(localFishingDisturbance) *
+                        PityCounterPolicy.CalculateWaitMultiplier(consecutiveDryCasts);
             phase = FishingEncounterPhase.WaitingForBite;
             status = "LINE DEPLOYED — " + technique + " · " + activeHabitat + " · " +
                      Mathf.RoundToInt(selectedCastDistance) + " m cast. Watch for a bite.";
@@ -361,16 +386,20 @@ namespace WhereTheSoundingsEnd.World
             hookedFish = SelectFish();
             if (hookedFish == null)
             {
+                consecutiveDryCasts++;
                 status = "NO BITE — the water is quiet here. Try another ground or technique.";
-                waitTimer = UnityEngine.Random.Range(biteWaitMinimum * 0.7f, biteWaitMaximum * 1.1f) *
+                waitTimer = GetRandom().NextRange(biteWaitMinimum * 0.7f, biteWaitMaximum * 1.1f) *
                             TechniqueBiteWaitMultiplier(technique) *
-                            FishingSimulationPolicy.CalculateDisturbedBiteWaitMultiplier(localFishingDisturbance);
+                            FishingSimulationPolicy.CalculateDisturbedBiteWaitMultiplier(localFishingDisturbance) *
+                            PityCounterPolicy.CalculateWaitMultiplier(consecutiveDryCasts);
                 return;
             }
 
+            consecutiveDryCasts = 0;
+
             phase = FishingEncounterPhase.HookWindow;
             phaseTimer = 0f;
-            targetPhase = UnityEngine.Random.Range(0.25f, 0.75f);
+            targetPhase = GetRandom().NextRange(0.25f, 0.75f);
             currentHookWindow = FishingSimulationPolicy.CalculateTimingWindow(strikeWindow, hookedFish.Resistance, (Rods[rodIndex].control + Hooks[hookIndex].control) * 0.5f * (equipment != null ? equipment.RodControlMultiplier : 0.70f));
             status = hookedFish.Category == CargoItemCategory.Seaweed
                 ? "KELP BED CONTACT — harvest window is open. Pull at the marked moment."
@@ -382,7 +411,7 @@ namespace WhereTheSoundingsEnd.World
             phase = FishingEncounterPhase.Fighting;
             phaseTimer = 0f;
             fightBeats = 0;
-            targetPhase = UnityEngine.Random.Range(0.2f, 0.8f);
+            targetPhase = GetRandom().NextRange(0.2f, 0.8f);
             currentFightWindow = FishingSimulationPolicy.CalculateTimingWindow(strikeWindow, hookedFish.Resistance * 0.85f, (Rods[rodIndex].control + Hooks[hookIndex].control + Reels[reelIndex].control) / 3f * (equipment != null ? equipment.RodControlMultiplier : 0.70f));
             tension = Mathf.Clamp(0.3f + hookedFish.Resistance * 0.12f, 0.2f, 0.65f);
             status = hookedFish.Category == CargoItemCategory.Seaweed
@@ -394,7 +423,7 @@ namespace WhereTheSoundingsEnd.World
         {
             float burstChance = FishingSimulationPolicy.CalculateEventChance(
                 hookedFish.BurstFrequency * 1.15f, Time.deltaTime);
-            float burst = UnityEngine.Random.value < burstChance ? 2.8f : 1f;
+            float burst = GetRandom().NextFloat() < burstChance ? 2.8f : 1f;
             float resistance = hookedFish.Resistance;
             float rodLimit = Rods[rodIndex].tensionLimit;
             float lineLimit = Lines[lineIndex].tensionLimit;
@@ -456,7 +485,7 @@ namespace WhereTheSoundingsEnd.World
             }
 
             phaseTimer = 0f;
-            targetPhase = UnityEngine.Random.Range(0.12f, 0.88f);
+            targetPhase = GetRandom().NextRange(0.12f, 0.88f);
             currentFightWindow = FishingSimulationPolicy.CalculateTimingWindow(strikeWindow, hookedFish.Resistance * (1f + fightBeats * 0.035f), (Rods[rodIndex].control + Hooks[hookIndex].control + Reels[reelIndex].control) / 3f);
         }
 
@@ -470,7 +499,7 @@ namespace WhereTheSoundingsEnd.World
             }
             phase = FishingEncounterPhase.WaitingForBite;
             hookedFish = null;
-            waitTimer = UnityEngine.Random.Range(biteWaitMinimum * 0.8f, biteWaitMaximum) *
+            waitTimer = GetRandom().NextRange(biteWaitMinimum * 0.8f, biteWaitMaximum) *
                         TechniqueBiteWaitMultiplier(technique);
             status = "THE BITE WAS MISSED — the bait is still out. Wait for another chance.";
         }
@@ -535,11 +564,11 @@ namespace WhereTheSoundingsEnd.World
             if (candidates.Count == 0 || total <= 0f) return null;
             // Disturbance is a ground-level avoidance chance, not a uniform weight multiplier:
             // multiplying every candidate equally would cancel out during weighted normalization.
-            if (UnityEngine.Random.value <
+            if (GetRandom().NextFloat() <
                 FishingSimulationPolicy.CalculateDisturbanceAvoidanceChance(localFishingDisturbance))
                 return null;
 
-            float roll = UnityEngine.Random.value * total;
+            float roll = GetRandom().NextFloat() * total;
             for (int i = 0; i < candidates.Count; i++)
             {
                 roll -= weights[i];
@@ -555,7 +584,7 @@ namespace WhereTheSoundingsEnd.World
             if (economyTelemetry == null) economyTelemetry = GetComponent<ExpeditionEconomyTelemetry>();
             float quality = FishingSimulationPolicy.CalculateCatchQuality(successfulBeats, tension);
             float size = FishingSimulationPolicy.CalculateCatchSize(hookedFish.BaseCatchSize,
-                hookedFish.MaximumCatchSize, quality, UnityEngine.Random.Range(0.65f, 1f));
+                hookedFish.MaximumCatchSize, quality, GetRandom().NextRange(0.65f, 1f));
             string instanceId;
             float saleQuantity = hookedFish.ItemId == "INV-019" ? 1f : size;
             if (!cargoHold.TryPlaceFirstFit(hookedFish.ItemId, 1, quality, 1f, out instanceId, saleQuantity))
@@ -620,6 +649,40 @@ namespace WhereTheSoundingsEnd.World
             status = message;
             FinishFishing();
             hookedFish = null;
+        }
+
+        private FishHabitat ResolveGroundAndDepth(Vector3 castPoint, string regionId, out float depthMeters)
+        {
+            if (authoredGrounds != null && authoredGrounds.Length > 0)
+            {
+                List<FishingGroundCandidate> candidates = new List<FishingGroundCandidate>(authoredGrounds.Length);
+                for (int i = 0; i < authoredGrounds.Length; i++)
+                {
+                    FishingGroundDefinition ground = authoredGrounds[i];
+                    if (ground == null || !ground.isActiveAndEnabled || !ground.IsValid) continue;
+                    candidates.Add(new FishingGroundCandidate(
+                        ground.GroundId,
+                        ground.RegionId,
+                        ground.transform.position,
+                        ground.RadiusMeters,
+                        ground.Habitat,
+                        ground.NominalDepthMeters,
+                        ground.DepthVariationMeters,
+                        ground.Priority));
+                }
+
+                FishingGroundCandidate matched;
+                if (FishingGroundResolver.TryResolve(candidates, regionId, castPoint, out matched, out depthMeters))
+                {
+                    authoredGroundDepthOverride = depthMeters;
+                    return matched.Habitat;
+                }
+            }
+
+            authoredGroundDepthOverride = -1f;
+            FishHabitat fallbackHabitat = DetermineHabitat(castPoint);
+            depthMeters = EstimateDepth(fallbackHabitat);
+            return fallbackHabitat;
         }
 
         private FishHabitat DetermineHabitat(Vector3 castPoint)
@@ -756,7 +819,7 @@ namespace WhereTheSoundingsEnd.World
                         if (destination < 0) continue;
 
                         int stock = Mathf.RoundToInt(GetPopulation(fish, sourceHabitat));
-                        int amount = FishingSimulationPolicy.CalculateMigrationAmount(stock, fish.MigrationRate, UnityEngine.Random.value);
+                        int amount = FishingSimulationPolicy.CalculateMigrationAmount(stock, fish.MigrationRate, GetRandom().NextFloat());
                         transfers[source] -= amount;
                         transfers[destination] += amount;
                     }
@@ -893,21 +956,29 @@ namespace WhereTheSoundingsEnd.World
             activeFishSchoolVisual = null;
         }
 
+        private GUIStyle cachedGuiStyle;
+        private GUIStyle cachedGuiStatusStyle;
+
         private void OnGUI()
         {
-            GUIStyle style = new GUIStyle(GUI.skin.label)
+            if (cachedGuiStyle == null)
             {
-                fontSize = 13,
-                normal = { textColor = Color.white }
-            };
+                cachedGuiStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    normal = { textColor = Color.white }
+                };
+            }
+            GUIStyle style = cachedGuiStyle;
 
             if (phase == FishingEncounterPhase.Idle)
             {
                 float panelX = Screen.width - 348f;
                 GUI.Box(new Rect(panelX, Screen.height - 168, 330, 146), GUIContent.none);
                 GUI.Label(new Rect(panelX + 10, Screen.height - 162, 310, 20), "FISHING LOADOUT", style);
-                GUIStyle statusStyle = new GUIStyle(style) { fontSize = 10 };
-                GUI.Label(new Rect(panelX + 10, Screen.height - 140, 310, 18), status, statusStyle);
+                if (cachedGuiStatusStyle == null)
+                    cachedGuiStatusStyle = new GUIStyle(style) { fontSize = 10 };
+                GUI.Label(new Rect(panelX + 10, Screen.height - 140, 310, 18), status, cachedGuiStatusStyle);
                 if (GUI.Button(new Rect(panelX + 10, Screen.height - 112, 150, 22), "Rod: " + Rods[rodIndex].label + "  ‹"))
                     rodIndex = NextUnlocked(Rods, rodIndex, totalCatches);
                 if (GUI.Button(new Rect(panelX + 170, Screen.height - 112, 150, 22), "Line: " + Lines[lineIndex].label + "  ‹"))

@@ -1,4 +1,5 @@
 using UnityEngine;
+using WhereTheSoundingsEnd.Core;
 using WhereTheSoundingsEnd.Persistence;
 
 namespace WhereTheSoundingsEnd.World
@@ -40,6 +41,20 @@ namespace WhereTheSoundingsEnd.World
         private float hushRemaining;
         private float hushBlend = 1f;
         private float unexplainedWarningRemaining;
+        private int consecutiveNonWarningIncidents;
+        private RandomStreamCoordinator randomCoordinator;
+        private Pcg32Random fallbackRng;
+
+        private Pcg32Random GetRandom()
+        {
+            if (randomCoordinator == null)
+                randomCoordinator = FindFirstObjectByType<RandomStreamCoordinator>();
+            if (randomCoordinator != null)
+                return randomCoordinator.GetStream(SeededRandomRegistry.AtmosphereStreamId);
+            if (fallbackRng == null)
+                fallbackRng = new Pcg32Random(SeededRandomRegistry.Hash64(SeededRandomRegistry.AtmosphereStreamId), 57UL);
+            return fallbackRng;
+        }
 
         private void Awake()
         {
@@ -105,18 +120,22 @@ namespace WhereTheSoundingsEnd.World
             incidentCountdown -= gameDelta;
             if (incidentCountdown > 0f) return;
 
-            incidentCountdown = Random.Range(minimumIncidentInterval, maximumIncidentInterval);
+            Pcg32Random rng = GetRandom();
+            incidentCountdown = rng.NextRange(minimumIncidentInterval, maximumIncidentInterval);
             RollIncident();
         }
 
         private void RollIncident()
         {
-            float roll = Random.value;
-            if (UnexplainedWarningPolicy.ShouldTrigger(roll))
+            Pcg32Random rng = GetRandom();
+            float roll = rng.NextFloat();
+            if (UnexplainedWarningPolicy.ShouldTriggerWithPity(roll, consecutiveNonWarningIncidents))
             {
+                consecutiveNonWarningIncidents = 0;
                 TriggerUnexplainedWarning();
                 return;
             }
+            consecutiveNonWarningIncidents++;
 
             // Reserve a small slice for the unexplained cue, then remap the remaining
             // range so the established incident mix keeps its original proportions.
@@ -125,13 +144,13 @@ namespace WhereTheSoundingsEnd.World
             else if (roll < 0.48f) TriggerWrongWaySwell();
             else if (roll < 0.62f)
             {
-                PlayAtBoat(hullKnockClip, vesselBody.position + vesselBody.transform.right * Random.Range(-0.8f, 0.8f), 0.42f);
+                PlayAtBoat(hullKnockClip, vesselBody.position + vesselBody.transform.right * rng.NextRange(-0.8f, 0.8f), 0.42f);
                 ShowCaption("[two hollow knocks travel through the hull]");
             }
             else if (roll < 0.77f)
             {
-                Vector3 bellPosition = vesselBody.position + vesselBody.transform.forward * Random.Range(28f, 52f)
-                    + vesselBody.transform.right * Random.Range(-24f, 24f);
+                Vector3 bellPosition = vesselBody.position + vesselBody.transform.forward * rng.NextRange(28f, 52f)
+                    + vesselBody.transform.right * rng.NextRange(-24f, 24f);
                 PlayAtBoat(buoyBellClip, bellPosition, 0.31f);
                 ShowCaption("[a navigation bell rings somewhere beyond the fog]");
             }
@@ -142,7 +161,7 @@ namespace WhereTheSoundingsEnd.World
             }
             else
             {
-                PlayAtBoat(distantCallClip, vesselBody.position + vesselBody.transform.forward * Random.Range(35f, 65f), 0.2f);
+                PlayAtBoat(distantCallClip, vesselBody.position + vesselBody.transform.forward * rng.NextRange(35f, 65f), 0.2f);
                 ShowCaption("[a long animal call carries over the water]");
             }
         }
@@ -158,15 +177,17 @@ namespace WhereTheSoundingsEnd.World
 
         private void TriggerDeadCalm()
         {
-            if (seaSurface != null) seaSurface.TriggerDeadCalm(Random.Range(12f, 20f));
-            hushRemaining = Random.Range(8f, 14f);
+            Pcg32Random rng = GetRandom();
+            if (seaSurface != null) seaSurface.TriggerDeadCalm(rng.NextRange(12f, 20f));
+            hushRemaining = rng.NextRange(8f, 14f);
             ShowCaption("[the wind stops. The waves flatten. Even the water against the hull goes quiet]");
         }
 
         private void TriggerWrongWaySwell()
         {
-            if (seaSurface != null) seaSurface.TriggerWrongWaySwell(Random.Range(14f, 22f));
-            hushRemaining = Random.Range(3f, 6f);
+            Pcg32Random rng = GetRandom();
+            if (seaSurface != null) seaSurface.TriggerWrongWaySwell(rng.NextRange(14f, 22f));
+            hushRemaining = rng.NextRange(3f, 6f);
             ShowCaption("[the swell begins moving against the wind]");
         }
 
@@ -203,8 +224,8 @@ namespace WhereTheSoundingsEnd.World
             Vector3 position = restoredPosition.HasValue
                 ? restoredPosition.Value
                 : vesselBody.position
-                    + vesselBody.transform.forward * Random.Range(42f, 68f)
-                    + vesselBody.transform.right * Random.Range(-22f, 22f);
+                    + vesselBody.transform.forward * GetRandom().NextRange(42f, 68f)
+                    + vesselBody.transform.right * GetRandom().NextRange(-22f, 22f);
             position.y = 0.8f;
 
             falseNavigationLight = new GameObject("Atmosphere_False_Navigation_Light");
@@ -233,7 +254,7 @@ namespace WhereTheSoundingsEnd.World
             falseNavigationLightSource.range = 13f;
             falseNavigationLightSource.shadows = LightShadows.None;
 
-            falseLightRemaining = restoredRemainingSeconds >= 0f ? restoredRemainingSeconds : Random.Range(7f, 12f);
+            falseLightRemaining = restoredRemainingSeconds >= 0f ? restoredRemainingSeconds : GetRandom().NextRange(7f, 12f);
         }
 
         private void UpdateFalseLight(float deltaTime)
@@ -257,20 +278,25 @@ namespace WhereTheSoundingsEnd.World
             }
         }
 
+        private GUIStyle cachedCaptionStyle;
+
         private void OnGUI()
         {
             DrawUnexplainedIndicator();
             if (string.IsNullOrEmpty(currentCaption) || captionRemaining <= 0f) return;
 
-            GUIStyle style = new GUIStyle(GUI.skin.label)
+            if (cachedCaptionStyle == null)
             {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 16,
-                fontStyle = FontStyle.Italic,
-                wordWrap = true
-            };
-            style.normal.textColor = new Color(0.82f, 0.84f, 0.81f);
-            GUI.Label(new Rect(Screen.width * 0.5f - 300f, Screen.height - 92f, 600f, 34f), currentCaption, style);
+                cachedCaptionStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    fontSize = 16,
+                    fontStyle = FontStyle.Italic,
+                    wordWrap = true
+                };
+                cachedCaptionStyle.normal.textColor = new Color(0.82f, 0.84f, 0.81f);
+            }
+            GUI.Label(new Rect(Screen.width * 0.5f - 300f, Screen.height - 92f, 600f, 34f), currentCaption, cachedCaptionStyle);
         }
 
         private void DrawUnexplainedIndicator()
