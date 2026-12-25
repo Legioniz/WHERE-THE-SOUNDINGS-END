@@ -18,7 +18,6 @@ namespace WhereTheSoundingsEnd.Narrative
         public const string PredatorAlertVar = "$predator_nearby";
 
         [SerializeField] private DialogueRunner dialogueRunner;
-        [SerializeField] private SeaStateDirector seaState;
         [SerializeField] private VesselConditionController vesselCondition;
         [SerializeField] private MaritimeEventDirector eventDirector;
         [SerializeField] private WhereTheSoundingsEnd.Inventory.SpatialCargoHold cargoHold;
