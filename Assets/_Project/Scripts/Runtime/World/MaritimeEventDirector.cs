@@ -137,6 +137,7 @@ namespace WhereTheSoundingsEnd.World
 
         private readonly List<ActiveMaritimeEvent> activeEvents = new List<ActiveMaritimeEvent>();
         private RandomStreamCoordinator randomCoordinator;
+        private GameIntelligenceDirector intelligenceDirector;
         private Pcg32Random fallbackRng;
         private float nextEventCountdownGameSeconds = 260f;
         private float currentHarshness;
@@ -168,6 +169,7 @@ namespace WhereTheSoundingsEnd.World
             if (cargoHold == null) cargoHold = GetComponent<SpatialCargoHold>();
             if (wallet == null) wallet = GetComponent<EconomyWalletController>();
             if (regionalChart == null) regionalChart = GetComponent<RegionalChartController>();
+            if (intelligenceDirector == null) intelligenceDirector = FindFirstObjectByType<GameIntelligenceDirector>();
         }
 
         private void Update()
@@ -194,8 +196,12 @@ namespace WhereTheSoundingsEnd.World
             for (int i = 0; i < count; i++)
                 SpawnRandomEvent(rng);
 
+            float pacingMultiplier = intelligenceDirector != null
+                ? Mathf.Max(0.55f, intelligenceDirector.CurrentPacing.PacingMultiplier)
+                : 1f;
+            // Higher pacing multiplier (skilled player) shortens the interval between events.
             nextEventCountdownGameSeconds = WorldEscalationPolicy.CalculateEventIntervalGameSeconds(
-                currentHarshness, 180f, 460f, rng.NextFloat());
+                currentHarshness, 180f, 460f, rng.NextFloat()) / pacingMultiplier;
         }
 
         public bool PreventNextNegativeEvent()
@@ -207,6 +213,7 @@ namespace WhereTheSoundingsEnd.World
                 {
                     evt.Prevented = true;
                     evt.Resolved = true;
+                    if (intelligenceDirector != null) intelligenceDirector.RecordEventPrevented();
                     ShowNotice("PREVENTED: " + evt.Title);
                     return true;
                 }
@@ -358,6 +365,7 @@ namespace WhereTheSoundingsEnd.World
                     wallet.TryApplyTransaction("event.seizure." + evt.EventId, -loss);
             }
 
+            if (intelligenceDirector != null) intelligenceDirector.RecordEventFailure();
             ShowNotice("[!] " + evt.Title + " struck!");
 
             if (penalty.CanSinkRun && vesselCondition != null && vesselCondition.HullIntegrity <= 0.01f)

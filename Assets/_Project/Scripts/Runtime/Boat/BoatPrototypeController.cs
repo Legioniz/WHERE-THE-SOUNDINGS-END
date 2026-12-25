@@ -45,7 +45,10 @@ namespace WhereTheSoundingsEnd.Boat
         private ExpeditionEconomyTelemetry economyTelemetry;
         private HarvestingMinigameController harvestingController;
         private SpatialCargoHold cargoHold;
+        private MaritimeEventDirector eventDirector;
+        private SeaStateDirector seaState;
         private HelmCountermeasureMode countermeasureMode = HelmCountermeasureMode.Normal;
+        private Vector3 prevailingWindDirection = new Vector3(0.75f, 0f, 0.35f);
         private Vector2 moveInput;
 
         public HelmCountermeasureMode CountermeasureMode => countermeasureMode;
@@ -138,6 +141,10 @@ namespace WhereTheSoundingsEnd.Boat
                 harvestingController = GetComponent<HarvestingMinigameController>();
             if (cargoHold == null)
                 cargoHold = GetComponent<SpatialCargoHold>();
+            if (eventDirector == null)
+                eventDirector = GetComponent<MaritimeEventDirector>();
+            if (seaState == null)
+                seaState = FindFirstObjectByType<SeaStateDirector>();
 
             // Dredging is a stationary deck action; do not let fresh helm input carry the vessel
             // away from the site while the reserved pull is in progress.
@@ -212,6 +219,14 @@ namespace WhereTheSoundingsEnd.Boat
             body.AddForce(
                 -forward * (forwardSpeed * Mathf.Abs(forwardSpeed) * quadraticForwardDrag),
                 ForceMode.Acceleration);
+
+            // Storm/squall crosswind drift, strongly reduced while heaving to on anchor.
+            float harshness = eventDirector != null ? eventDirector.CurrentHarshness : 0f;
+            float seaDisturbance = seaState != null ? seaState.SeaDisturbance : 0f;
+            Vector3 crosswind = BoatLoadAndCountermeasurePolicy.CalculateCrosswindAcceleration(
+                prevailingWindDirection, harshness, seaDisturbance * 0.6f, countermeasureMode);
+            if (crosswind.sqrMagnitude > 0.0001f)
+                body.AddForce(crosswind, ForceMode.Acceleration);
 
             // The rudder needs water flowing past it. Prop wash gives a small response at low speed,
             // while reverse travel reverses the vessel's steering response.

@@ -13,6 +13,7 @@ namespace WhereTheSoundingsEnd.Persistence
     public sealed class SaveGameCoordinator : MonoBehaviour
     {
         private SaveFileService _saveFiles;
+        private static SaveGameData _pendingCrossSceneSnapshot;
 
         private SaveFileService SaveFiles
         {
@@ -21,6 +22,42 @@ namespace WhereTheSoundingsEnd.Persistence
                 if (_saveFiles == null) _saveFiles = new SaveFileService();
                 return _saveFiles;
             }
+        }
+
+        private void Start()
+        {
+            if (_pendingCrossSceneSnapshot == null) return;
+            string activeScene = SceneManager.GetActiveScene().name;
+            if (!string.Equals(_pendingCrossSceneSnapshot.sceneId, activeScene, StringComparison.Ordinal))
+                return;
+
+            SaveGameData pending = _pendingCrossSceneSnapshot;
+            _pendingCrossSceneSnapshot = null;
+            RestoreSnapshot(pending);
+        }
+
+        public SaveOperationResult LoadSlotWithSceneTransition(int slotNumber)
+        {
+            SaveGameData data;
+            SaveOperationResult result = SaveFiles.TryLoad(slotNumber, out data);
+            if (!result.Success) return result;
+
+            string activeScene = SceneManager.GetActiveScene().name;
+            if (!string.IsNullOrWhiteSpace(data.sceneId) &&
+                !string.Equals(data.sceneId, activeScene, StringComparison.Ordinal))
+            {
+                if (!Application.CanStreamedLevelBeLoaded(data.sceneId))
+                {
+                    return SaveOperationResult.Failed(
+                        "Cannot load save: scene '" + data.sceneId + "' is not available in Build Settings.");
+                }
+
+                _pendingCrossSceneSnapshot = data;
+                SceneManager.LoadSceneAsync(data.sceneId, LoadSceneMode.Single);
+                return SaveOperationResult.Succeeded("Loading scene '" + data.sceneId + "' to restore save.");
+            }
+
+            return RestoreSnapshot(data);
         }
 
         public SaveOperationResult SaveSlot(int slotNumber)

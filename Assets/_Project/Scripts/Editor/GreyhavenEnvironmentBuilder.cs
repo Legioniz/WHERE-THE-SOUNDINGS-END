@@ -854,7 +854,9 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
             coordinator.AddComponent<SaveGameCoordinator>();
             coordinator.AddComponent<AutosaveController>();
             coordinator.AddComponent<WhereTheSoundingsEnd.Core.RandomStreamCoordinator>();
+            coordinator.AddComponent<WhereTheSoundingsEnd.Core.GameIntelligenceDirector>();
             coordinator.AddComponent<WhereTheSoundingsEnd.Narrative.GreyhavenQuestController>();
+            coordinator.AddComponent<WhereTheSoundingsEnd.Narrative.GreyhavenDialogueContextBridge>();
             return coordinator.AddComponent<YarnDialogueSaveParticipant>();
         }
 
@@ -3058,6 +3060,7 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
             follow.CameraEulerAngles = new Vector3(55f, 0f, 0f);
             follow.SmoothTime = 0.28f;
             follow.SeaSurface = seaSurface;
+            cameraObject.AddComponent<WhereTheSoundingsEnd.CameraSystem.SmartHapticsAndCameraFxController>();
 
             GameObject sunObject = new GameObject("Overcast_Directional_Light");
             sunObject.transform.SetParent(parent, false);

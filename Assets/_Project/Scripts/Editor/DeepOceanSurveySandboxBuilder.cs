@@ -127,6 +127,7 @@ namespace WhereTheSoundingsEnd.Editor
             world.AddComponent<SaveGameCoordinator>();
             world.AddComponent<AutosaveController>();
             world.AddComponent<RandomStreamCoordinator>();
+            world.AddComponent<GameIntelligenceDirector>();
             AcousticWorldListener acoustic = world.AddComponent<AcousticWorldListener>();
             acoustic.Configure(seaState);
             world.AddComponent<FishermanAtmosphereDirector>();
@@ -253,6 +254,7 @@ namespace WhereTheSoundingsEnd.Editor
             follow.CameraEulerAngles = new Vector3(55f, 0f, 0f);
             follow.SmoothTime = 0.3f;
             follow.SeaSurface = waterSurface;
+            cameraObject.AddComponent<SmartHapticsAndCameraFxController>();
 
             GameObject lightObject = new GameObject("Deep_Water_Directional_Light");
             lightObject.transform.SetParent(parent, false);

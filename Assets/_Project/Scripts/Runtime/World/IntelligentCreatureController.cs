@@ -286,6 +286,9 @@ namespace WhereTheSoundingsEnd.World
                     playerCondition.ApplyWear(damage, damage * 0.35f,
                         "UNIDENTIFIED CONTACT — hull struck in the dark.");
                 }
+                WhereTheSoundingsEnd.CameraSystem.SmartHapticsAndCameraFxController fx =
+                    FindFirstObjectByType<WhereTheSoundingsEnd.CameraSystem.SmartHapticsAndCameraFxController>();
+                if (fx != null) fx.TriggerImpactPulse(Mathf.Lerp(0.65f, 1.0f, corruption));
                 if (seaState != null) seaState.AddPanic(0.11f);
             }
         }

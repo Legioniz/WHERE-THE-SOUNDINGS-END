@@ -118,6 +118,10 @@ namespace WhereTheSoundingsEnd.World
                 engineCondition - VesselImpactMath.CalculateEngineDamage(severity, EngineDamageRatio),
                 0f, 100f);
 
+            WhereTheSoundingsEnd.CameraSystem.SmartHapticsAndCameraFxController fx =
+                FindFirstObjectByType<WhereTheSoundingsEnd.CameraSystem.SmartHapticsAndCameraFxController>();
+            if (fx != null) fx.TriggerImpactPulse(Mathf.Clamp01(severity / MaximumImpactDamage));
+
             if (!IsFinite(worldContact))
                 worldContact = transform.position;
 
