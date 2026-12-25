@@ -88,7 +88,10 @@ namespace WhereTheSoundingsEnd.World
 
         public bool IsWithinInteractionRange(Vector3 position)
         {
-            return Vector3.Distance(position, transform.position) <= interactionRadius;
+            EnsureInitialized();
+            if (!IsFinite(position)) return false;
+            float distance = Vector3.Distance(position, transform.position);
+            return IsFinite(distance) && distance <= interactionRadius;
         }
 
         // Kept for simple callers that intentionally consume stock immediately.
@@ -126,6 +129,7 @@ namespace WhereTheSoundingsEnd.World
 
         public void CaptureSaveData(SaveGameData data)
         {
+            if (data == null || data.world == null || data.world.salvageSites == null) return;
             EnsureInitialized();
             SalvageSiteSaveData saved = data.world.salvageSites.Find(item =>
                 item != null && item.siteId == siteId);
@@ -155,20 +159,33 @@ namespace WhereTheSoundingsEnd.World
 
         public static SalvageSite FindNearest(Vector3 position, out float distance)
         {
+            distance = float.MaxValue;
+            if (!IsFinite(position)) return null;
+
             SalvageSite[] sites = FindObjectsByType<SalvageSite>(FindObjectsSortMode.None);
             SalvageSite nearest = null;
-            distance = float.MaxValue;
             for (int i = 0; i < sites.Length; i++)
             {
                 if (sites[i] == null) continue;
+                sites[i].EnsureInitialized();
                 float candidate = Vector3.Distance(position, sites[i].transform.position);
-                if (candidate <= sites[i].interactionRadius && candidate < distance)
+                if (IsFinite(candidate) && candidate <= sites[i].interactionRadius && candidate < distance)
                 {
                     nearest = sites[i];
                     distance = candidate;
                 }
             }
             return nearest;
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        private static bool IsFinite(Vector3 value)
+        {
+            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
         }
     }
 }

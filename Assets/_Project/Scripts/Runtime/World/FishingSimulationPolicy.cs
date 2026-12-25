@@ -149,5 +149,59 @@ namespace WhereTheSoundingsEnd.World
         {
             return Mathf.Clamp01((Mathf.Clamp01(normalizedTensionRatio) - 0.55f) / 0.40f);
         }
+
+        /// <summary>
+        /// Estimates the probability of snagging junk instead of a fish. Shallow,
+        /// disturbed waters with basic bait (tier 1) yield ~0.16–0.28, while upgraded
+        /// bait (tiers 2–4) and deeper water meaningfully reduce the chance.
+        /// </summary>
+        public static float CalculateJunkCatchChance(int baitTier, float disturbance01, float depthMeters)
+        {
+            int effectiveTier = Mathf.Clamp(baitTier, 1, 4);
+            float disturbance = float.IsNaN(disturbance01) ? 0f : Mathf.Clamp01(disturbance01);
+            float depth = float.IsNaN(depthMeters) ? 0f : Mathf.Max(0f, depthMeters);
+
+            float depthReduction = Mathf.Clamp01(depth / 35f) * 0.10f;
+            float baitReduction = (effectiveTier - 1) * 0.045f;
+            float chance = 0.16f + disturbance * 0.12f - depthReduction - baitReduction;
+            return Mathf.Clamp(chance, 0.01f, 0.28f);
+        }
+
+        /// <summary>
+        /// Progressive catch quality multiplier awarded for upgraded bait tiers:
+        /// 0 → 1.00, 1 → 1.00, 2 → 1.15, 3 → 1.30, 4 → 1.45.
+        /// </summary>
+        public static float CalculateBaitUpgradeQualityBonus(int baitTier)
+        {
+            int clampedTier = Mathf.Clamp(baitTier, 1, 4);
+            return 1f + (clampedTier - 1) * 0.15f;
+        }
+
+        /// <summary>
+        /// Risk-reward multiplier for consecutive clean landings, adding +5% per
+        /// landing and capped fairly at +25% (1.25x) at 5+ landings.
+        /// </summary>
+        public static float CalculateCatchStreakBonus(int consecutiveLandings)
+        {
+            int clampedStreak = Mathf.Clamp(consecutiveLandings, 0, 5);
+            return 1f + clampedStreak * 0.05f;
+        }
+
+        /// <summary>Returns a concise, player-facing control prompt for the given encounter phase.</summary>
+        public static string FormatPhasePrompt(FishingEncounterPhase phase)
+        {
+            switch (phase)
+            {
+                case FishingEncounterPhase.WaitingForBite:
+                    return "Wait for bite  ·  ESC: reel in";
+                case FishingEncounterPhase.HookWindow:
+                    return "SPACE / ENTER: set hook!";
+                case FishingEncounterPhase.Fighting:
+                    return "SPACE / ENTER: strike beat";
+                case FishingEncounterPhase.Idle:
+                default:
+                    return "F: cast line";
+            }
+        }
     }
 }

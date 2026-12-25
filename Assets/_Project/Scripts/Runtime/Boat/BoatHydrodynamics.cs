@@ -66,8 +66,11 @@ namespace WhereTheSoundingsEnd.Boat
                     new Vector3(0.72f, -0.22f, 1.72f)
                 };
             }
-            targetDraft = Mathf.Max(0.05f, targetDraft);
-            maximumSubmersion = Mathf.Max(targetDraft, maximumSubmersion);
+            targetDraft = Mathf.Max(0.05f, BoatHydrodynamicsMath.IsFinite(targetDraft) ? targetDraft : 0.18f);
+            maximumSubmersion = Mathf.Max(targetDraft, BoatHydrodynamicsMath.IsFinite(maximumSubmersion) ? maximumSubmersion : 0.65f);
+            buoyancySafetyMultiplier = Mathf.Max(0.1f, BoatHydrodynamicsMath.IsFinite(buoyancySafetyMultiplier) ? buoyancySafetyMultiplier : 1.65f);
+            rollDamping = Mathf.Max(0f, BoatHydrodynamicsMath.IsFinite(rollDamping) ? rollDamping : 2.1f);
+            pitchDamping = Mathf.Max(0f, BoatHydrodynamicsMath.IsFinite(pitchDamping) ? pitchDamping : 1.8f);
             RecalculateSpringSettings();
         }
 
@@ -82,37 +85,73 @@ namespace WhereTheSoundingsEnd.Boat
                 if (!waterSurface.TrySampleSurface(point, out Vector3 surfacePoint,
                     out Vector3 surfaceNormal, out Vector3 surfaceVelocity))
                     continue;
+                if (!BoatHydrodynamicsMath.IsFinite(surfacePoint) ||
+                    !BoatHydrodynamicsMath.IsFinite(surfaceNormal) ||
+                    !BoatHydrodynamicsMath.IsFinite(surfaceVelocity) ||
+                    surfaceNormal.sqrMagnitude <= 0.0001f)
+                    continue;
 
-                float depth = Vector3.Dot(surfacePoint - point, surfaceNormal);
+                Vector3 unitNormal = surfaceNormal.normalized;
+                float depth = Vector3.Dot(surfacePoint - point, unitNormal);
                 depth = BoatHydrodynamicsMath.ClampSubmersionDepth(depth, maximumSubmersion);
                 if (depth <= 0f) continue;
 
                 Vector3 pointVelocity = body.GetPointVelocity(point);
-                float relativeNormalVelocity = Vector3.Dot(pointVelocity - surfaceVelocity, surfaceNormal);
+                if (!BoatHydrodynamicsMath.IsFinite(pointVelocity)) continue;
+                float relativeNormalVelocity = Vector3.Dot(pointVelocity - surfaceVelocity, unitNormal);
                 float force = BoatHydrodynamicsMath.CalculateBuoyancyForce(
                     depth, relativeNormalVelocity, springStrength, springDamping, maximumPointForce);
-                if (force > 0f)
-                    body.AddForceAtPosition(surfaceNormal * force, point, ForceMode.Force);
+                if (force > 0f && BoatHydrodynamicsMath.IsFinite(force))
+                    body.AddForceAtPosition(unitNormal * force, point, ForceMode.Force);
             }
 
             // The hull can respond to waves, but the workboat should not tumble from small chop.
             // Unity +Z is forward (roll axis) and +X is right (pitch axis).
             Vector3 localAngularVelocity = transform.InverseTransformDirection(body.angularVelocity);
+            if (!BoatHydrodynamicsMath.IsFinite(localAngularVelocity))
+                return;
             Vector3 stabilizingTorque =
                 -transform.right * (localAngularVelocity.x * pitchDamping) -
                 transform.forward * (localAngularVelocity.z * rollDamping);
-            body.AddTorque(stabilizingTorque, ForceMode.Acceleration);
+            if (BoatHydrodynamicsMath.IsFinite(stabilizingTorque))
+                body.AddTorque(stabilizingTorque, ForceMode.Acceleration);
         }
 
         private void RecalculateSpringSettings()
         {
-            if (body == null || buoyancyOffsets == null || buoyancyOffsets.Length == 0) return;
-            float pointMass = body.mass / buoyancyOffsets.Length;
-            springStrength = (body.mass * Physics.gravity.magnitude) /
-                             (buoyancyOffsets.Length * targetDraft);
-            springDamping = 2f * Mathf.Sqrt(springStrength * pointMass);
-            maximumPointForce = (body.mass * Physics.gravity.magnitude * buoyancySafetyMultiplier) /
-                                buoyancyOffsets.Length;
+            if (body == null || buoyancyOffsets == null || buoyancyOffsets.Length == 0)
+            {
+                springStrength = 0f;
+                springDamping = 0f;
+                maximumPointForce = 0f;
+                return;
+            }
+
+            float safeMass = BoatHydrodynamicsMath.IsFinite(body.mass) && body.mass > 0f ? body.mass : 0f;
+            float gravityMag = Physics.gravity.magnitude;
+            float safeGravity = BoatHydrodynamicsMath.IsFinite(gravityMag) && gravityMag > 0f ? gravityMag : 0f;
+            float safeDraft = BoatHydrodynamicsMath.IsFinite(targetDraft) ? Mathf.Max(0.05f, targetDraft) : 0.18f;
+            float safeMultiplier = BoatHydrodynamicsMath.IsFinite(buoyancySafetyMultiplier)
+                ? Mathf.Max(0.1f, buoyancySafetyMultiplier)
+                : 1.65f;
+
+            if (safeMass <= 0f || safeGravity <= 0f)
+            {
+                springStrength = 0f;
+                springDamping = 0f;
+                maximumPointForce = 0f;
+                return;
+            }
+
+            int pointCount = buoyancyOffsets.Length;
+            float pointMass = safeMass / pointCount;
+            float computedStrength = (safeMass * safeGravity) / (pointCount * safeDraft);
+            float computedDamping = 2f * Mathf.Sqrt(Mathf.Max(0f, computedStrength * pointMass));
+            float computedMaxForce = (safeMass * safeGravity * safeMultiplier) / pointCount;
+
+            springStrength = BoatHydrodynamicsMath.IsFinite(computedStrength) ? computedStrength : 0f;
+            springDamping = BoatHydrodynamicsMath.IsFinite(computedDamping) ? computedDamping : 0f;
+            maximumPointForce = BoatHydrodynamicsMath.IsFinite(computedMaxForce) ? computedMaxForce : 0f;
         }
     }
 
@@ -120,8 +159,7 @@ namespace WhereTheSoundingsEnd.Boat
     {
         public static float ClampSubmersionDepth(float depth, float maximumSubmersion)
         {
-            if (float.IsNaN(depth) || float.IsInfinity(depth) ||
-                float.IsNaN(maximumSubmersion) || float.IsInfinity(maximumSubmersion))
+            if (!IsFinite(depth) || !IsFinite(maximumSubmersion))
                 return 0f;
 
             return Mathf.Clamp(depth, 0f, Mathf.Max(0f, maximumSubmersion));
@@ -131,14 +169,27 @@ namespace WhereTheSoundingsEnd.Boat
             float depth, float relativeNormalVelocity,
             float springStrength, float springDamping, float maximumPointForce)
         {
-            if (float.IsNaN(depth) || float.IsInfinity(depth) ||
-                float.IsNaN(relativeNormalVelocity) || float.IsInfinity(relativeNormalVelocity) ||
-                float.IsNaN(springStrength) || float.IsInfinity(springStrength) || springStrength < 0f ||
-                float.IsNaN(springDamping) || float.IsInfinity(springDamping) || springDamping < 0f ||
-                float.IsNaN(maximumPointForce) || float.IsInfinity(maximumPointForce) || maximumPointForce < 0f)
+            if (!IsFinite(depth) ||
+                !IsFinite(relativeNormalVelocity) ||
+                !IsFinite(springStrength) || springStrength < 0f ||
+                !IsFinite(springDamping) || springDamping < 0f ||
+                !IsFinite(maximumPointForce) || maximumPointForce < 0f)
                 return 0f;
             if (depth <= 0f || maximumPointForce <= 0f) return 0f;
-            return Mathf.Clamp(depth * springStrength - relativeNormalVelocity * springDamping, 0f, maximumPointForce);
+
+            float rawForce = depth * springStrength - relativeNormalVelocity * springDamping;
+            if (!IsFinite(rawForce)) return 0f;
+            return Mathf.Clamp(rawForce, 0f, maximumPointForce);
+        }
+
+        public static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
+
+        public static bool IsFinite(Vector3 value)
+        {
+            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
         }
     }
 }

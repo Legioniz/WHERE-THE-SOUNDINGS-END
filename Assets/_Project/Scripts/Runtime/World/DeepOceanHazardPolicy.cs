@@ -17,11 +17,23 @@ namespace WhereTheSoundingsEnd.World
             float panicPerSecond,
             string warningText)
         {
-            Intensity = Mathf.Clamp01(intensity);
-            HullWearPerSecond = Mathf.Max(0f, hullWearPerSecond);
-            EngineWearPerSecond = Mathf.Max(0f, engineWearPerSecond);
-            PanicPerSecond = Mathf.Max(0f, panicPerSecond);
+            Intensity = Clamp01Finite(intensity);
+            HullWearPerSecond = SanitizeNonNegative(hullWearPerSecond);
+            EngineWearPerSecond = SanitizeNonNegative(engineWearPerSecond);
+            PanicPerSecond = SanitizeNonNegative(panicPerSecond);
             WarningText = warningText ?? string.Empty;
+        }
+
+        private static float Clamp01Finite(float value)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value)) return 0f;
+            return value < 0f ? 0f : value > 1f ? 1f : value;
+        }
+
+        private static float SanitizeNonNegative(float value)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value) || value < 0f) return 0f;
+            return value;
         }
     }
 
@@ -77,6 +89,27 @@ namespace WhereTheSoundingsEnd.World
                 default:
                     return default(DeepOceanHazardExposure);
             }
+        }
+
+        /// <summary>
+        /// Concise salvage readiness warning scaled by normalized hazard severity (0..1).
+        /// Non-finite or negative inputs are treated as zero severity.
+        /// </summary>
+        public static string FormatHazardWarning(float severity01)
+        {
+            float clamped = float.IsNaN(severity01) || float.IsInfinity(severity01)
+                ? 0f
+                : Mathf.Clamp01(severity01);
+
+            if (clamped <= 0f)
+                return "Clear water — safe to dredge and recover salvage.";
+            if (clamped < 0.30f)
+                return "Minor hazard drift — keep helm steady during recovery.";
+            if (clamped < 0.65f)
+                return "Elevated hazard — prepare to break off salvage run.";
+            if (clamped < 0.85f)
+                return "Severe hazard exposure — retreat recommended before dredging.";
+            return "Critical hazard — abort salvage and clear the perimeter immediately.";
         }
     }
 }

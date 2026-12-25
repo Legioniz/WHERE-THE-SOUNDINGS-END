@@ -46,8 +46,10 @@ namespace WhereTheSoundingsEnd.World
 
         private void OnValidate()
         {
-            impactThreshold = Mathf.Max(0f, impactThreshold);
-            damagePerImpactSpeed = Mathf.Max(0f, damagePerImpactSpeed);
+            hullIntegrity = IsFinite(hullIntegrity) ? Mathf.Clamp(hullIntegrity, 0f, 100f) : 100f;
+            engineCondition = IsFinite(engineCondition) ? Mathf.Clamp(engineCondition, 0f, 100f) : 100f;
+            impactThreshold = IsFinite(impactThreshold) ? Mathf.Max(0f, impactThreshold) : 4.2f;
+            damagePerImpactSpeed = IsFinite(damagePerImpactSpeed) ? Mathf.Max(0f, damagePerImpactSpeed) : 2.2f;
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -126,6 +128,8 @@ namespace WhereTheSoundingsEnd.World
                 worldContact = transform.position;
 
             Vector3 local = transform.InverseTransformPoint(worldContact);
+            if (!IsFinite(local))
+                local = Vector3.zero;
             int x = Mathf.Clamp(Mathf.RoundToInt((local.x + 1.05f) / 2.1f * 6f), 0, 6);
             int y = Mathf.Clamp(Mathf.RoundToInt((local.z + 2.8f) / 5.6f * 8f), 0, 8);
 
@@ -186,12 +190,14 @@ namespace WhereTheSoundingsEnd.World
 
         public void RepairHull(float amount)
         {
-            hullIntegrity = Mathf.Clamp(hullIntegrity + Mathf.Max(0f, amount), 0f, 100f);
+            if (!IsFinite(amount) || amount <= 0f) return;
+            hullIntegrity = Mathf.Clamp(hullIntegrity + amount, 0f, 100f);
         }
 
         public void RepairEngine(float amount)
         {
-            engineCondition = Mathf.Clamp(engineCondition + Mathf.Max(0f, amount), 0f, 100f);
+            if (!IsFinite(amount) || amount <= 0f) return;
+            engineCondition = Mathf.Clamp(engineCondition + amount, 0f, 100f);
         }
 
         public void ApplyWear(float hullWear, float engineWear, string report = null)
@@ -240,8 +246,10 @@ namespace WhereTheSoundingsEnd.World
         public void RestoreSaveData(SaveGameData data)
         {
             if (data == null || data.vessel == null) return;
-            hullIntegrity = Mathf.Clamp(data.vessel.hullIntegrity, 0f, 100f);
-            engineCondition = Mathf.Clamp(data.vessel.engineCondition, 0f, 100f);
+            if (IsFinite(data.vessel.hullIntegrity))
+                hullIntegrity = Mathf.Clamp(data.vessel.hullIntegrity, 0f, 100f);
+            if (IsFinite(data.vessel.engineCondition))
+                engineCondition = Mathf.Clamp(data.vessel.engineCondition, 0f, 100f);
         }
     }
 
@@ -276,6 +284,8 @@ namespace WhereTheSoundingsEnd.World
             float lower = Mathf.Max(0f, minimumDamage);
             float upper = Mathf.Max(lower, maximumDamage);
             float rawDamage = (normalImpactSpeed - safeThreshold) * Mathf.Max(0f, damagePerImpactSpeed);
+            if (!IsFinite(rawDamage))
+                return upper;
             return Mathf.Clamp(rawDamage, lower, upper);
         }
 

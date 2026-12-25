@@ -130,12 +130,14 @@ namespace WhereTheSoundingsEnd.World
                 return;
             }
 
-            beatTimer += Time.deltaTime;
-            needlePhase = Mathf.Repeat(beatTimer / beatDuration, 1f);
+            float safeDuration = GetSafeBeatDuration();
+            if (!float.IsNaN(Time.deltaTime) && Time.deltaTime > 0f)
+                beatTimer += Time.deltaTime;
+            needlePhase = Mathf.Repeat(beatTimer / safeDuration, 1f);
             if (harvestBeatAction != null && harvestBeatAction.WasPressedThisFrame())
                 RegisterBeat();
 
-            if (beatTimer >= beatDuration)
+            if (action != HarvestActionType.None && beatTimer >= safeDuration)
                 MissBeat();
         }
 
@@ -194,10 +196,22 @@ namespace WhereTheSoundingsEnd.World
 
         private void RegisterBeat()
         {
-            if (Mathf.Abs(Mathf.DeltaAngle(needlePhase * 360f, targetPhase * 360f)) <= perfectWindow * 360f)
+            if (action == HarvestActionType.None) return;
+            float safeWindow = float.IsNaN(perfectWindow) || float.IsInfinity(perfectWindow)
+                ? 0.13f
+                : Mathf.Clamp(perfectWindow, 0.05f, 0.3f);
+            if (!float.IsNaN(needlePhase) && !float.IsNaN(targetPhase) &&
+                Mathf.Abs(Mathf.DeltaAngle(needlePhase * 360f, targetPhase * 360f)) <= safeWindow * 360f)
                 successfulBeats++;
             beatIndex++;
             AdvanceBeat();
+        }
+
+        private float GetSafeBeatDuration()
+        {
+            if (float.IsNaN(beatDuration) || float.IsInfinity(beatDuration))
+                return 1.15f;
+            return Mathf.Max(0.3f, beatDuration);
         }
 
         private void MissBeat()
@@ -208,7 +222,7 @@ namespace WhereTheSoundingsEnd.World
 
         private void AdvanceBeat()
         {
-            int required = action == HarvestActionType.Fishing ? fishingBeats : dredgingBeats;
+            int required = Mathf.Max(1, action == HarvestActionType.Fishing ? fishingBeats : dredgingBeats);
             if (beatIndex >= required)
             {
                 CompleteAction();
@@ -222,7 +236,7 @@ namespace WhereTheSoundingsEnd.World
         private void CompleteAction()
         {
             HarvestActionType completed = action;
-            int required = completed == HarvestActionType.Fishing ? fishingBeats : dredgingBeats;
+            int required = Mathf.Max(1, completed == HarvestActionType.Fishing ? fishingBeats : dredgingBeats);
             float quality = Mathf.Clamp01(0.35f + (successfulBeats / (float)required) * 0.65f);
             string result = completed == HarvestActionType.Fishing
                 ? ResolveCatch(quality)
@@ -259,6 +273,7 @@ namespace WhereTheSoundingsEnd.World
 
         private string ResolveCatch(float quality)
         {
+            if (cargoHold == null) return "No cargo hold is available.";
             List<CargoItemDefinition> candidates = new List<CargoItemDefinition>();
             IReadOnlyList<CargoItemDefinition> definitions = cargoHold.ItemDefinitions;
             bool aberrant = seaState != null && seaState.RollAberration();
@@ -293,6 +308,7 @@ namespace WhereTheSoundingsEnd.World
 
         private string ResolveSalvage(float quality)
         {
+            if (cargoHold == null) return "No cargo hold is available. The reserved pull has been returned.";
             List<CargoItemDefinition> candidates = new List<CargoItemDefinition>();
             IReadOnlyList<CargoItemDefinition> definitions = cargoHold.ItemDefinitions;
             for (int i = 0; i < definitions.Count; i++)
@@ -358,9 +374,9 @@ namespace WhereTheSoundingsEnd.World
             GUI.Label(new Rect(rect.x - 72, rect.y - 47, size + 144, 22),
                 action == HarvestActionType.Fishing ? "FISHING — STRIKE" : "DREDGING — PULL", heading);
 
-            GUI.DrawTexture(rect, ringTexture);
+            if (ringTexture != null) GUI.DrawTexture(rect, ringTexture);
             GUIUtility.RotateAroundPivot(-targetPhase * 360f, rect.center);
-            GUI.DrawTexture(rect, targetTexture);
+            if (targetTexture != null) GUI.DrawTexture(rect, targetTexture);
             GUIUtility.RotateAroundPivot(targetPhase * 360f, rect.center);
             GUIUtility.RotateAroundPivot(-needlePhase * 360f, rect.center);
             GUI.Box(new Rect(rect.center.x - 2, rect.y + 5, 4, size * 0.43f), GUIContent.none);

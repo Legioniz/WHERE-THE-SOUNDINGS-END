@@ -91,6 +91,39 @@ namespace WhereTheSoundingsEnd.Boat
             return flat.normalized * strength;
         }
 
+        public static string GetLoadBandLabel(float loadRatio)
+        {
+            if (!IsFinite(loadRatio))
+                return "Trim & Light";
+
+            float clamped = Mathf.Max(0f, loadRatio);
+            if (clamped < 0.25f) return "Trim & Light";
+            if (clamped < 0.60f) return "Working Load";
+            if (clamped < 0.90f) return "Heavy Hold";
+            return "Overloaded";
+        }
+
+        public static float CalculateCountermeasureEffectiveness(float seaDisturbance01, float hullIntegrity01)
+        {
+            float disturbance = IsFinite(seaDisturbance01) ? Mathf.Clamp01(seaDisturbance01) : 0f;
+            float integrity = IsFinite(hullIntegrity01) ? Mathf.Clamp01(hullIntegrity01) : 0f;
+
+            float seaFactor = Mathf.Lerp(1.0f, 0.45f, disturbance);
+            float hullFactor = Mathf.Lerp(0.35f, 1.0f, integrity);
+            return Mathf.Clamp01(seaFactor * hullFactor);
+        }
+
+        public static string FormatBoatHandlingSummary(float loadRatio, float speedMultiplier, float turnMultiplier)
+        {
+            float safeLoad = IsFinite(loadRatio) ? Mathf.Max(0f, loadRatio) : 0f;
+            float safeSpeed = IsFinite(speedMultiplier) ? Mathf.Clamp01(speedMultiplier) : 0f;
+            float safeTurn = IsFinite(turnMultiplier) ? Mathf.Clamp01(turnMultiplier) : 0f;
+
+            return GetLoadBandLabel(safeLoad) +
+                " | SPD " + Mathf.RoundToInt(safeSpeed * 100f) + "%" +
+                " | HELM " + Mathf.RoundToInt(safeTurn * 100f) + "%";
+        }
+
         private static bool IsFinite(float value)
         {
             return !float.IsNaN(value) && !float.IsInfinity(value);
