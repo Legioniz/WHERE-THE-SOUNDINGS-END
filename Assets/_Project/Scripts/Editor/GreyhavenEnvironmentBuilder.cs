@@ -870,6 +870,7 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
             coordinator.AddComponent<WhereTheSoundingsEnd.World.AnomalySignatureObserver>();
             coordinator.AddComponent<WhereTheSoundingsEnd.World.UnsettlingVfxDirector>();
             coordinator.AddComponent<WhereTheSoundingsEnd.Boat.BilgePumpController>();
+            coordinator.AddComponent<WhereTheSoundingsEnd.Core.MajorUpdateCoordinator>();
             return coordinator.AddComponent<YarnDialogueSaveParticipant>();
         }
 
