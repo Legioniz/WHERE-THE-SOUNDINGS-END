@@ -132,6 +132,7 @@ namespace WhereTheSoundingsEnd.Editor
             world.AddComponent<CaughtFishVisualPresenter>();
             world.AddComponent<WhereTheSoundingsEnd.Narrative.ReadyToPlayHudOverlay>();
             world.AddComponent<WhereTheSoundingsEnd.Narrative.NewPlayerGuideOverlay>();
+            world.AddComponent<WhereTheSoundingsEnd.Narrative.QuestLogOverlay>();
             AcousticWorldListener acoustic = world.AddComponent<AcousticWorldListener>();
             acoustic.Configure(seaState);
             world.AddComponent<FishermanAtmosphereDirector>();
