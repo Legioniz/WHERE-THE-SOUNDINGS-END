@@ -105,6 +105,6 @@ This guide is **spoiler-free**. It covers your first five minutes on the water, 
 
 ## Related Documentation
 
-- [Core Game Loop](file:///C:/Users/Ryan%20Caspillo/.gemini/antigravity/scratch/WHERE-THE-SOUNDINGS-END/docs/01_GAME_DESIGN/CORE-GAME-LOOP.md)
-- [Game Design Document](file:///C:/Users/Ryan%20Caspillo/.gemini/antigravity/scratch/WHERE-THE-SOUNDINGS-END/docs/01_GAME_DESIGN/GAME-DESIGN-DOCUMENT.md)
-- [Player Experience](file:///C:/Users/Ryan%20Caspillo/.gemini/antigravity/scratch/WHERE-THE-SOUNDINGS-END/docs/01_GAME_DESIGN/PLAYER-EXPERIENCE.md)
+- [Core Game Loop](CORE-GAME-LOOP.md)
+- [Game Design Document](GAME-DESIGN-DOCUMENT.md)
+- [Player Experience](PLAYER-EXPERIENCE.md)
