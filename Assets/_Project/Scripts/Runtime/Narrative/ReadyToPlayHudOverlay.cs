@@ -206,6 +206,12 @@ namespace WhereTheSoundingsEnd.Narrative
                 eventDirector != null ? eventDirector.CurrentHarshness : 0f);
             GUI.Label(new Rect(x + 18f, y + 244f, w - 36f, 44f), readiness.SummaryLine, cachedBodyStyle);
 
+            Texture2D boatCard = GameArtCatalog.LoadWorkboatCard();
+            if (boatCard != null)
+            {
+                GUI.DrawTexture(new Rect(x + w - 96f, y + 10f, 78f, 34f), boatCard, ScaleMode.ScaleAndCrop);
+            }
+
             if (GUI.Button(new Rect(x + 18f, y + 292f, w - 36f, 26f), "Close  [F2]"))
                 settingsOpen = false;
         }

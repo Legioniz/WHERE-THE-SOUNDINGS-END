@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using WhereTheSoundingsEnd.World;
+
+namespace WhereTheSoundingsEnd.Narrative
+{
+    /// <summary>
+    /// Centralized runtime lookup mapping NPC speakers, regions, historical artifacts,
+    /// equipment, seafood catches, and structures to sliced PNG assets under Resources/Art/.
+    /// Safe in both Editor and standalone builds; returns null gracefully if an asset is absent.
+    /// </summary>
+    public static class GameArtCatalog
+    {
+        public const string TitleBackdropPath = "Art/title_backdrop";
+        public const string ChartBackgroundPath = "Art/chart_background";
+        public const string WorkboatCardPath = "Art/workboat_card";
+
+        private static readonly Dictionary<string, Texture2D> Cache =
+            new Dictionary<string, Texture2D>(StringComparer.OrdinalIgnoreCase);
+
+        public static Texture2D LoadTexture(string resourcePath)
+        {
+            if (string.IsNullOrWhiteSpace(resourcePath)) return null;
+
+            Texture2D cached;
+            if (Cache.TryGetValue(resourcePath, out cached) && cached != null)
+                return cached;
+
+            Texture2D loaded = Resources.Load<Texture2D>(resourcePath);
+            if (loaded != null)
+                Cache[resourcePath] = loaded;
+            return loaded;
+        }
+
+        public static Texture2D LoadTitleBackdrop() => LoadTexture(TitleBackdropPath);
+        public static Texture2D LoadChartBackground() => LoadTexture(ChartBackgroundPath);
+        public static Texture2D LoadWorkboatCard() => LoadTexture(WorkboatCardPath);
+
+        public static string ResolvePortraitPath(string speakerOrNpcId)
+        {
+            if (string.IsNullOrWhiteSpace(speakerOrNpcId)) return null;
+            string key = speakerOrNpcId.Trim().ToLowerInvariant();
+
+            if (key.Contains("harbourmaster") || key.Contains("harbormaster") || key.Contains("harbour_master"))
+                return "Art/portraits/harbourmaster";
+            if (key.Contains("lighthouse") || key.Contains("keeper"))
+                return "Art/portraits/lighthouse_keeper";
+            if (key.Contains("mara") || key.Contains("fishmonger") || key.Contains("market"))
+                return "Art/portraits/fishmonger";
+            if (key.Contains("tomas") || key.Contains("mechanic") || key.Contains("repair"))
+                return "Art/portraits/boat_mechanic";
+            if (key.Contains("inez") || key.Contains("net") || key.Contains("mender"))
+                return "Art/portraits/net_mender";
+            if (key.Contains("elder") || key.Contains("old_fisherman") || key.Contains("veteran"))
+                return "Art/portraits/elder_fisherman";
+            if (key.Contains("doctor") || key.Contains("physician") || key.Contains("medic"))
+                return "Art/portraits/village_doctor";
+            if (key.Contains("player") || key.Contains("protagonist") || key.Contains("deckhand") || key.Contains("you"))
+                return "Art/portraits/protagonist";
+
+            return null;
+        }
+
+        public static string ResolveRegionPlatePath(string regionId)
+        {
+            if (string.IsNullOrWhiteSpace(regionId)) return null;
+            string key = regionId.Trim().ToLowerInvariant();
+
+            if (key.Contains("greyhaven") || key.Contains("harbour") || key.Contains("harbor"))
+                return "Art/regions/greyhaven";
+            if (key.Contains("shallow"))
+                return "Art/regions/the_shallows";
+            if (key.Contains("blackrock"))
+                return "Art/regions/blackrock_reach";
+            if (key.Contains("shoal"))
+                return "Art/regions/the_outer_shoals";
+            if (key.Contains("drowned") || key.Contains("parish"))
+                return "Art/regions/the_drowned_parish";
+            if (key.Contains("hollow") || key.Contains("trench") || key.Contains("deep"))
+                return "Art/regions/the_hollow_trench";
+
+            return null;
+        }
+
+        public static string ResolveArtifactPath(HistoricalArtifactType type)
+        {
+            switch (type)
+            {
+                case HistoricalArtifactType.Letter: return "Art/artifacts/unposted_letter";
+                case HistoricalArtifactType.Logbook: return "Art/artifacts/keepers_logbook";
+                case HistoricalArtifactType.Map: return "Art/artifacts/working_chart";
+                case HistoricalArtifactType.Photograph: return "Art/artifacts/glass_plate_photo";
+                case HistoricalArtifactType.Tool: return "Art/artifacts/tool_roll";
+                case HistoricalArtifactType.SurveyEquipment: return "Art/artifacts/bottom_recorder";
+                case HistoricalArtifactType.Identification: return "Art/artifacts/bronze_buoy_plate";
+                case HistoricalArtifactType.AudioOrSignalling: return "Art/artifacts/sounding_hammers";
+                default: return null;
+            }
+        }
+
+        public static string ResolveItemOrCatchPath(string itemIdOrName)
+        {
+            if (string.IsNullOrWhiteSpace(itemIdOrName)) return null;
+            string key = itemIdOrName.Trim().ToLowerInvariant();
+
+            // Equipment & supplies
+            if (key.Contains("rod")) return "Art/equipment/fishing_rod";
+            if (key.Contains("line") || key.Contains("spool")) return "Art/equipment/line_spool";
+            if (key.Contains("hook")) return "Art/equipment/circle_hook";
+            if (key.Contains("reel")) return "Art/equipment/sealed_reel";
+            if (key.Contains("bait")) return "Art/equipment/bait_box";
+            if (key.Contains("lantern") || key.Contains("lamp")) return "Art/equipment/storm_lantern";
+            if (key.Contains("fuel") || key.Contains("diesel") || key.Contains("jerry")) return "Art/equipment/fuel_jerrycan";
+            if (key.Contains("repair") || key.Contains("patch") || key.Contains("hull_kit")) return "Art/equipment/hull_repair_kit";
+
+            // Historical artifacts
+            if (key.Contains("letter") || key.Contains("envelope")) return "Art/artifacts/unposted_letter";
+            if (key.Contains("log") || key.Contains("journal") || key.Contains("notebook")) return "Art/artifacts/keepers_logbook";
+            if (key.Contains("chart") || key.Contains("map")) return "Art/artifacts/working_chart";
+            if (key.Contains("photo") || key.Contains("plate")) return "Art/artifacts/glass_plate_photo";
+            if (key.Contains("tool") || key.Contains("roll")) return "Art/artifacts/tool_roll";
+            if (key.Contains("recorder") || key.Contains("sounding")) return "Art/artifacts/bottom_recorder";
+            if (key.Contains("buoy") && key.Contains("plate")) return "Art/artifacts/bronze_buoy_plate";
+            if (key.Contains("hammer") || key.Contains("bell")) return "Art/artifacts/sounding_hammers";
+
+            // Seafood & creatures
+            if (key.Contains("aberrant") || key.Contains("pale_eye") || key.Contains("mutat") || key.Contains("anomal"))
+                return "Art/seafood/aberrant_fish";
+            if (key.Contains("predator") || key.Contains("leviathan") || key.Contains("abyss"))
+                return "Art/seafood/abyssal_predator";
+            if (key.Contains("squid") || key.Contains("cephalopod")) return "Art/seafood/deep_squid";
+            if (key.Contains("kelp") || key.Contains("seaweed") || key.Contains("algae")) return "Art/seafood/kelp";
+            if (key.Contains("lobster") || key.Contains("crab") || key.Contains("shellfish")) return "Art/seafood/lobster";
+            if (key.Contains("rockfish") || key.Contains("redfish") || key.Contains("perch")) return "Art/seafood/rockfish";
+            if (key.Contains("herring") || key.Contains("mackerel") || key.Contains("smelt")) return "Art/seafood/herring";
+            if (key.Contains("cod") || key.Contains("haddock") || key.Contains("pollock")) return "Art/seafood/cod";
+
+            return null;
+        }
+
+        public static string ResolveStructurePath(string structureId)
+        {
+            if (string.IsNullOrWhiteSpace(structureId)) return null;
+            string key = structureId.Trim().ToLowerInvariant();
+
+            if (key.Contains("lighthouse")) return "Art/structures/lighthouse";
+            if (key.Contains("boathouse") || key.Contains("shed")) return "Art/structures/boathouse";
+            if (key.Contains("pier") || key.Contains("dock") || key.Contains("jetty")) return "Art/structures/pier_module";
+            if (key.Contains("davit") || key.Contains("crane")) return "Art/structures/davit_crane";
+            if (key.Contains("basalt") || key.Contains("outcrop") || key.Contains("rock")) return "Art/structures/basalt_outcrop";
+            if (key.Contains("market") || key.Contains("stall")) return "Art/structures/market_stall";
+
+            return null;
+        }
+
+        public static int CountKnownCatalogEntries()
+        {
+            return 3 + 8 + 6 + 8 + 8 + 8 + 6;
+        }
+    }
+}

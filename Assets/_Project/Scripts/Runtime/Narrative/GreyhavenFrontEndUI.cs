@@ -132,6 +132,13 @@ namespace WhereTheSoundingsEnd.Narrative
             overlay.style.position = Position.Absolute;
             overlay.style.left = 0; overlay.style.right = 0; overlay.style.top = 0; overlay.style.bottom = 0;
             overlay.style.backgroundColor = new Color(.01f,.025f,.03f,.93f);
+            Texture2D titleBackdrop = GameArtCatalog.LoadTitleBackdrop();
+            if (titleBackdrop != null)
+            {
+                overlay.style.backgroundImage = new StyleBackground(titleBackdrop);
+                overlay.style.unityBackgroundImageTintColor = new Color(.55f, .62f, .66f, .88f);
+                overlay.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+            }
             overlay.style.justifyContent = Justify.Center; overlay.style.alignItems = Align.Center;
             overlay.pickingMode = PickingMode.Position;
             root.Add(overlay);

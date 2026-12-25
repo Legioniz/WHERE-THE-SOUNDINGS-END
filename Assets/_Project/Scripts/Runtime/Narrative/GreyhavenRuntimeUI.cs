@@ -54,6 +54,7 @@ namespace WhereTheSoundingsEnd.Narrative
         private Label _usedCellsLabel;
         private Label _selectedItemLabel;
         private Label _speakerLabel;
+        private VisualElement _speakerPortrait;
         private Label _dialogueText;
         private Label _relationshipStatusLabel;
         private VisualElement _relationshipPanel;
@@ -280,18 +281,46 @@ namespace WhereTheSoundingsEnd.Narrative
             _dialoguePanel.pickingMode = PickingMode.Position;
             _root.Add(_dialoguePanel);
 
+            VisualElement dialogueHeader = new VisualElement();
+            dialogueHeader.style.flexDirection = FlexDirection.Row;
+            dialogueHeader.style.alignItems = Align.Center;
+            dialogueHeader.style.marginBottom = 10;
+            _dialoguePanel.Add(dialogueHeader);
+
+            _speakerPortrait = new VisualElement();
+            _speakerPortrait.style.width = 76;
+            _speakerPortrait.style.height = 86;
+            _speakerPortrait.style.marginRight = 14;
+            _speakerPortrait.style.flexShrink = 0;
+            _speakerPortrait.style.backgroundColor = new Color(0.06f, 0.09f, 0.10f, 1f);
+            _speakerPortrait.style.borderTopWidth = 1;
+            _speakerPortrait.style.borderBottomWidth = 1;
+            _speakerPortrait.style.borderLeftWidth = 1;
+            _speakerPortrait.style.borderRightWidth = 1;
+            _speakerPortrait.style.borderTopColor = new Color(0.38f, 0.46f, 0.44f, 0.9f);
+            _speakerPortrait.style.borderBottomColor = new Color(0.38f, 0.46f, 0.44f, 0.9f);
+            _speakerPortrait.style.borderLeftColor = new Color(0.38f, 0.46f, 0.44f, 0.9f);
+            _speakerPortrait.style.borderRightColor = new Color(0.38f, 0.46f, 0.44f, 0.9f);
+            _speakerPortrait.style.display = DisplayStyle.None;
+            dialogueHeader.Add(_speakerPortrait);
+
+            VisualElement headerMeta = new VisualElement();
+            headerMeta.style.flexGrow = 1f;
+            headerMeta.style.flexDirection = FlexDirection.Column;
+            dialogueHeader.Add(headerMeta);
+
             _speakerLabel = new Label("GREYHAVEN");
             _speakerLabel.style.color = new Color(0.85f, 0.54f, 0.36f);
             _speakerLabel.style.fontSize = 12;
             _speakerLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
             _speakerLabel.style.marginBottom = 8;
-            _dialoguePanel.Add(_speakerLabel);
+            headerMeta.Add(_speakerLabel);
 
             _relationshipPanel = new VisualElement();
             _relationshipPanel.style.flexDirection = FlexDirection.Column;
-            _relationshipPanel.style.marginBottom = 12;
+            _relationshipPanel.style.marginBottom = 4;
             _relationshipPanel.style.display = DisplayStyle.None;
-            _dialoguePanel.Add(_relationshipPanel);
+            headerMeta.Add(_relationshipPanel);
 
             _relationshipStatusLabel = new Label(string.Empty);
             _relationshipStatusLabel.style.color = new Color(0.72f, 0.80f, 0.76f);
@@ -401,6 +430,13 @@ namespace WhereTheSoundingsEnd.Narrative
             _chartSurface.style.minWidth = 360;
             _chartSurface.style.height = 490;
             _chartSurface.style.backgroundColor = new Color(0.70f, 0.66f, 0.54f);
+            Texture2D chartBg = GameArtCatalog.LoadChartBackground();
+            if (chartBg != null)
+            {
+                _chartSurface.style.backgroundImage = new StyleBackground(chartBg);
+                _chartSurface.style.unityBackgroundImageTintColor = new Color(0.88f, 0.85f, 0.78f, 0.86f);
+                _chartSurface.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+            }
             _chartSurface.style.borderTopWidth = 2;
             _chartSurface.style.borderBottomWidth = 2;
             _chartSurface.style.borderLeftWidth = 2;
@@ -1275,6 +1311,10 @@ namespace WhereTheSoundingsEnd.Narrative
             if (fishingSystem != null) fishingSystem.MarkFieldJournalEntryRead(item.ItemId);
 
             string kind = item.Category == CargoItemCategory.Salvage ? "RECOVERED OBJECT" : "BIOLOGICAL SPECIMEN";
+            AddJournalDetailArtwork(
+                GameArtCatalog.ResolveItemOrCatchPath(item.ItemId) ??
+                GameArtCatalog.ResolveItemOrCatchPath(item.DisplayName) ??
+                GameArtCatalog.ResolveRegionPlatePath(region));
             AddJournalDetailLabel(kind + "  /  " + item.ItemId, item.DisplayName.ToUpperInvariant());
             AddJournalDetailLabel("RECOVERY RECORD",
                 "LOCATION: " + RegionalChartController.GetDisplayName(region) +
@@ -1304,6 +1344,7 @@ namespace WhereTheSoundingsEnd.Narrative
             bool read;
             soundingRig.TryGetFindingMetadata(site.SiteId, out region, out recordedAt, out read);
             soundingRig.MarkFindingRead(site.SiteId);
+            AddJournalDetailArtwork(GameArtCatalog.ResolveRegionPlatePath(region));
             AddJournalDetailLabel("UNEXPLAINED FINDING  /  " + site.SiteId, site.DisplayName.ToUpperInvariant());
             AddJournalDetailLabel("SURVEY RECORD",
                 "LOCATION: " + RegionalChartController.GetDisplayName(region) +
@@ -1315,6 +1356,29 @@ namespace WhereTheSoundingsEnd.Narrative
             AddJournalDetailLabel("UNRESOLVED NOTES",
                 "The sounding is repeatable enough to be entered in the survey register. Its source has not been established. A recorded return is not a confirmed explanation.");
             AddJournalDetailLabel("ARCHIVE STATUS", "SOUNDING RECORDED  /  ORIGIN UNRESOLVED");
+        }
+
+        private void AddJournalDetailArtwork(string resourcePath)
+        {
+            Texture2D tex = GameArtCatalog.LoadTexture(resourcePath);
+            if (tex == null) return;
+
+            VisualElement art = new VisualElement();
+            art.style.width = new Length(100, LengthUnit.Percent);
+            art.style.height = 170;
+            art.style.marginBottom = 10;
+            art.style.backgroundColor = new Color(0.06f, 0.09f, 0.10f, 1f);
+            art.style.backgroundImage = new StyleBackground(tex);
+            art.style.unityBackgroundScaleMode = ScaleMode.ScaleToFit;
+            art.style.borderTopWidth = 1;
+            art.style.borderBottomWidth = 1;
+            art.style.borderLeftWidth = 1;
+            art.style.borderRightWidth = 1;
+            art.style.borderTopColor = new Color(0.38f, 0.46f, 0.44f, 0.85f);
+            art.style.borderBottomColor = new Color(0.38f, 0.46f, 0.44f, 0.85f);
+            art.style.borderLeftColor = new Color(0.38f, 0.46f, 0.44f, 0.85f);
+            art.style.borderRightColor = new Color(0.38f, 0.46f, 0.44f, 0.85f);
+            _journalDetail.Add(art);
         }
 
         private void AddJournalDetailLabel(string heading, string body)
@@ -1564,6 +1628,7 @@ namespace WhereTheSoundingsEnd.Narrative
             {
                 _dialoguePanel.style.display = DisplayStyle.Flex;
                 _speakerLabel.text = "GREYHAVEN";
+                UpdateSpeakerPortrait(_activeNpc != null ? _activeNpc.DisplayName : null);
                 _dialogueText.text = string.Empty;
                 _continueButton.style.display = DisplayStyle.None;
                 ClearOptions();
@@ -1583,9 +1648,34 @@ namespace WhereTheSoundingsEnd.Narrative
                 _continueButton.style.display = DisplayStyle.Flex;
             }
             _activeNpc = null;
+            UpdateSpeakerPortrait(null);
             RefreshRelationshipMeter();
             ReleasePauseWhenUiClosed();
             return YarnTask.CompletedTask;
+        }
+
+        private void UpdateSpeakerPortrait(string speakerName)
+        {
+            if (_speakerPortrait == null) return;
+            string lookup = !string.IsNullOrWhiteSpace(speakerName)
+                ? speakerName
+                : (_activeNpc != null ? _activeNpc.DisplayName : null);
+            string path = GameArtCatalog.ResolvePortraitPath(lookup);
+            if (string.IsNullOrEmpty(path) && _activeNpc != null)
+                path = GameArtCatalog.ResolvePortraitPath(_activeNpc.NpcId);
+
+            Texture2D portrait = GameArtCatalog.LoadTexture(path);
+            if (portrait != null)
+            {
+                _speakerPortrait.style.backgroundImage = new StyleBackground(portrait);
+                _speakerPortrait.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
+                _speakerPortrait.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                _speakerPortrait.style.backgroundImage = StyleKeyword.None;
+                _speakerPortrait.style.display = DisplayStyle.None;
+            }
         }
 
         public override async YarnTask RunLineAsync(LocalizedLine line, LineCancellationToken token)
@@ -1594,6 +1684,7 @@ namespace WhereTheSoundingsEnd.Narrative
 
             string speaker = line.CharacterName;
             _speakerLabel.text = string.IsNullOrWhiteSpace(speaker) ? "GREYHAVEN" : speaker.ToUpperInvariant();
+            UpdateSpeakerPortrait(speaker);
             _dialogueText.text = line.TextWithoutCharacterName.Text;
             _continueButton.style.display = DisplayStyle.Flex;
             _lineWaiting = true;
