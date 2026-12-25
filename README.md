@@ -55,6 +55,7 @@ Use **Tools > WHERE THE SOUNDINGS END > Rebuild Greyhaven Environment** after ch
 | Inventory | I | North face button |
 | Field Journal | J | HUD button / pointer |
 | Quest Log (Main & Side) | L | HUD button / pointer |
+| Catch & Creature Catalog | C | HUD button / pointer |
 | Fish Bounties & Batch Orders | B | HUD button / pointer |
 | Regional chart | M | HUD button / pointer |
 | New player guide | F1 | — |
@@ -87,7 +88,7 @@ The shared Harvest Beat Input System action handles fishing strikes/fight pulls 
 
 ### Recent major update additions
 
-- **Art Pack & Presentation (`73` runtime PNGs in `Assets/_Project/Resources/Art/`):** painted title backdrop, nautical chart background, workboat card, 8 NPC/protagonist dialogue portraits, 6 regional mood plates, 8 historical artifacts, 8 equipment & supply items, 8 seafood/creature sprites, 6 structures, 8 procedural maritime UI icons, and 18 procedural junk/bait/rod/net/boat-upgrade icons — centralized through `GameArtCatalog` and auto-configured by `ConceptAndUiArtImporter`.
+- **Art Pack & Presentation (`81` runtime PNGs in `Assets/_Project/Resources/Art/`):** painted title backdrop, nautical chart background, workboat card, 8 NPC/protagonist dialogue portraits, 6 regional mood plates, 8 historical artifacts, 8 equipment & supply items, 8 seafood/creature sprites, 8 black silhouette PNGs (`Art/silhouettes/`), 6 structures, 8 procedural maritime UI icons, and 18 procedural junk/bait/rod/net/boat-upgrade icons — centralized through `GameArtCatalog` and auto-configured by `ConceptAndUiArtImporter`.
 - **Caught Fish 3D Model & Trophy Card:** `CaughtFishVisualPresenter` spawns a rotating, collider-free procedural 3D specimen prop above deck (distinct fish, crustacean, squid, kelp, and junk geometry) alongside a painterly catch card on landing.
 - **Gear, Junk & Upgrade Catalog (`24` entries):** junk debris, bait upgrades (`1.00×`–`1.45×` quality bonus, reduced junk snagging), rods, nets, tackle, and boat upgrades via `GearAndJunkCatalogPolicy`.
 - **Catch Freshness & Ice-Hold:** `CatchFreshnessMonitor` tracks spoilage with ice-pack (`-70%`) and kelp packing (`-30%`) bonuses across `Prime`, `Fresh`, `Soft`, and `Spoiled` grades.
@@ -115,7 +116,7 @@ The title/pause front end includes a player-facing manual save/load screen for f
 
 The repository contains a connected prototype, not a complete 20-hour game. Full creature AI and population simulation, an interconnected regional travel network, the complete quest campaign, and site-specific physical hazard simulations remain incomplete. The economy is now connected in source: the generated 155-item seafood catalogue, catch legality and provenance, harvest permits, destination-specific market stock/pricing, atomic sales and purchases, fuel, repairs, equipment, contracts, research and expedition telemetry use the existing vessel, cargo, NPC and save systems. Greyhaven is the only generated market scene; physical terminals in the other destinations, Unity runtime validation and measured expedition-balance playtests remain open. Deep-ocean site markers are survey evidence; they do not yet implement the heat/chemistry/pressure/entanglement effects of vents, seeps, hydrates, brine pools, or wreck hazards.
 
-The repository currently contains **73 Edit Mode** and **2 Play Mode** test files plus static scaffold and safeguard checks (`validate_project.py`, `validate_safeguards.py --self-test`). Step-by-step clean-import, `.meta` / `packages-lock.json` generation, and Windows build verification are tracked in [Unity 6.3 Release Checklist](docs/14_TESTING_AND_QUALITY/UNITY-6-3-RELEASE-CHECKLIST.md).
+The repository currently contains **75 Edit Mode** and **2 Play Mode** test files plus static scaffold and safeguard checks (`validate_project.py`, `validate_safeguards.py --self-test`). Step-by-step clean-import, `.meta` / `packages-lock.json` generation, and Windows build verification are tracked in [Unity 6.3 Release Checklist](docs/14_TESTING_AND_QUALITY/UNITY-6-3-RELEASE-CHECKLIST.md).
 
 The static checks are:
 

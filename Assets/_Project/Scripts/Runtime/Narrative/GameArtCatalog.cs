@@ -214,9 +214,34 @@ namespace WhereTheSoundingsEnd.Narrative
             return null;
         }
 
+        public static string ResolveSilhouettePath(string itemIdOrName)
+        {
+            if (string.IsNullOrWhiteSpace(itemIdOrName)) return null;
+            string key = itemIdOrName.Trim().ToLowerInvariant();
+
+            if (key.Contains("aberrant") || key.Contains("pale_eye") || key.Contains("mutat") || key.Contains("anomal"))
+                return "Art/silhouettes/aberrant_fish_silhouette";
+            if (key.Contains("predator") || key.Contains("leviathan") || key.Contains("abyss"))
+                return "Art/silhouettes/abyssal_predator_silhouette";
+            if (key.Contains("squid") || key.Contains("cephalopod"))
+                return "Art/silhouettes/deep_squid_silhouette";
+            if (key.Contains("kelp") || key.Contains("seaweed") || key.Contains("algae"))
+                return "Art/silhouettes/kelp_silhouette";
+            if (key.Contains("lobster") || key.Contains("crab") || key.Contains("shellfish"))
+                return "Art/silhouettes/lobster_silhouette";
+            if (key.Contains("rockfish") || key.Contains("redfish") || key.Contains("perch"))
+                return "Art/silhouettes/rockfish_silhouette";
+            if (key.Contains("herring") || key.Contains("mackerel") || key.Contains("smelt"))
+                return "Art/silhouettes/herring_silhouette";
+            if (key.Contains("cod") || key.Contains("haddock") || key.Contains("pollock"))
+                return "Art/silhouettes/cod_silhouette";
+
+            return null;
+        }
+
         public static int CountKnownCatalogEntries()
         {
-            return 3 + 8 + 6 + 8 + 8 + 8 + 6 + 8 + 18;
+            return 3 + 8 + 6 + 8 + 8 + 8 + 6 + 8 + 18 + 8;
         }
     }
 }

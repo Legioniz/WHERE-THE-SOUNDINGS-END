@@ -19,7 +19,7 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.TitleBackdropPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.ChartBackgroundPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.WorkboatCardPath)), Is.True);
-            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(73));
+            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(81));
         }
 
         [Test]
@@ -135,6 +135,23 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
                 string path = GameArtCatalog.ResolveUiIconPath(icon);
                 Assert.That(path, Is.Not.Null.And.Not.Empty, "Missing UI icon mapping for " + icon);
                 Assert.That(File.Exists(ResourceToDiskPath(path)), Is.True, "Missing UI icon file for " + path);
+            }
+        }
+
+        [Test]
+        public void Silhouettes_ResolveAndExist()
+        {
+            string[] silhouettes =
+            {
+                "aberrant_fish", "abyssal_predator", "cod", "deep_squid",
+                "herring", "kelp", "lobster", "rockfish"
+            };
+
+            foreach (string entry in silhouettes)
+            {
+                string path = GameArtCatalog.ResolveSilhouettePath(entry);
+                Assert.That(path, Is.Not.Null.And.Not.Empty, "Missing silhouette mapping for " + entry);
+                Assert.That(File.Exists(ResourceToDiskPath(path)), Is.True, "Missing silhouette file for " + path);
             }
         }
     }
