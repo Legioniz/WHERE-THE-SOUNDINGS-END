@@ -72,7 +72,7 @@ namespace WhereTheSoundingsEnd.Narrative
 
         public static string FormatCompactControlsLine()
         {
-            return "WASD Helm  ·  E Interact  ·  F Fish  ·  G Dredge  ·  Q Sonar  ·  L Quests  ·  B Bounties  ·  M Chart  ·  F1 Guide  ·  F2 Settings";
+            return "WASD Helm  ·  E Interact  ·  F Fish  ·  H Horn  ·  P Bilge  ·  L Quests  ·  B Bounties  ·  M Chart  ·  F1 Guide  ·  F2 Settings";
         }
 
         public static string FormatPacingBadge(AdaptivePacingState pacing)
