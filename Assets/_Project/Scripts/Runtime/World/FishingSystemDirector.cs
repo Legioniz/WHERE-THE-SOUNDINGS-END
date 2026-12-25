@@ -152,6 +152,47 @@ namespace WhereTheSoundingsEnd.World
         public string Status { get { return status; } }
         public float FightProgress { get { return fightProgress; } }
         public float LineTension { get { return tension; } }
+        public float CurrentTimingMarkerNormalized
+        {
+            get
+            {
+                if (phase == FishingEncounterPhase.HookWindow)
+                    return Mathf.Clamp01(phaseTimer / 1.25f);
+                if (phase == FishingEncounterPhase.Fighting)
+                    return Mathf.Clamp01(phaseTimer / Mathf.Max(0.01f, fightBeatDuration));
+                return 0f;
+            }
+        }
+        public float CurrentTargetPhaseNormalized { get { return targetPhase; } }
+        public float CurrentTimingWindowHalfWidth
+        {
+            get
+            {
+                if (phase == FishingEncounterPhase.HookWindow) return currentHookWindow;
+                if (phase == FishingEncounterPhase.Fighting) return currentFightWindow;
+                return 0f;
+            }
+        }
+        public float NormalizedTensionRatio
+        {
+            get
+            {
+                float safeLimit = GetCurrentSafeTensionLimit();
+                return FishingSimulationPolicy.CalculateNormalizedTensionRatio(tension, safeLimit);
+            }
+        }
+        public float TensionUrgency
+        {
+            get { return FishingSimulationPolicy.CalculateTensionUrgency(NormalizedTensionRatio); }
+        }
+
+        private float GetCurrentSafeTensionLimit()
+        {
+            float rodLimit = Rods[Mathf.Clamp(rodIndex, 0, Rods.Length - 1)].tensionLimit;
+            float lineLimit = Lines[Mathf.Clamp(lineIndex, 0, Lines.Length - 1)].tensionLimit;
+            float reelLimit = Reels[Mathf.Clamp(reelIndex, 0, Reels.Length - 1)].tensionLimit;
+            return Mathf.Min(1.4f, (rodLimit + lineLimit + reelLimit) / 3f);
+        }
 
         public IReadOnlyCollection<string> DiscoveredFieldItemIds => discoveredFieldItemIds;
 
@@ -425,13 +466,11 @@ namespace WhereTheSoundingsEnd.World
                 hookedFish.BurstFrequency * 1.15f, Time.deltaTime);
             float burst = GetRandom().NextFloat() < burstChance ? 2.8f : 1f;
             float resistance = hookedFish.Resistance;
-            float rodLimit = Rods[rodIndex].tensionLimit;
-            float lineLimit = Lines[lineIndex].tensionLimit;
             tension += resistance * burst * Time.deltaTime * 0.105f;
             tension = Mathf.Clamp(tension + fatigue * Time.deltaTime * 0.012f, 0f, 1.5f);
             tension = Mathf.Clamp(tension, 0f, 1.5f);
 
-            float safeLimit = Mathf.Min(1.4f, (rodLimit + lineLimit + Reels[reelIndex].tensionLimit) / 3f);
+            float safeLimit = GetCurrentSafeTensionLimit();
             if (tension > safeLimit)
             {
                 CancelFishing("LINE SNAPPED — " + hookedFish.DisplayName + " escaped. Choose stronger tackle.");
@@ -486,7 +525,11 @@ namespace WhereTheSoundingsEnd.World
 
             phaseTimer = 0f;
             targetPhase = GetRandom().NextRange(0.12f, 0.88f);
-            currentFightWindow = FishingSimulationPolicy.CalculateTimingWindow(strikeWindow, hookedFish.Resistance * (1f + fightBeats * 0.035f), (Rods[rodIndex].control + Hooks[hookIndex].control + Reels[reelIndex].control) / 3f);
+            float controlMultiplier = equipment != null ? equipment.RodControlMultiplier : 0.70f;
+            float combinedControl = (Rods[rodIndex].control + Hooks[hookIndex].control + Reels[reelIndex].control) / 3f *
+                                    controlMultiplier;
+            currentFightWindow = FishingSimulationPolicy.CalculateFairFightWindow(
+                strikeWindow, hookedFish.Resistance, combinedControl, fightBeats);
         }
 
         private void MissedBite()

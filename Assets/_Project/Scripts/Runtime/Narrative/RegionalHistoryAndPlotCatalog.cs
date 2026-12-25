@@ -55,21 +55,64 @@ namespace WhereTheSoundingsEnd.Narrative
         }
     }
 
+    public readonly struct RegionOverview
+    {
+        public readonly string RegionId;
+        public readonly string DisplayName;
+        public readonly string Summary;
+
+        public RegionOverview(string regionId, string displayName, string summary)
+        {
+            RegionId = string.IsNullOrWhiteSpace(regionId) ? "greyhaven" : regionId.Trim().ToLowerInvariant();
+            DisplayName = displayName ?? string.Empty;
+            Summary = summary ?? string.Empty;
+        }
+    }
+
     /// <summary>
-    /// Canon-aligned relative chronology (Year -11 bell silence, Year -8 Orison loss, Year 0 opening)
+    /// Canon-aligned relative chronology (Year -40 relocation, Year -11 bell silence, Year -8 Orison loss, Year 0 opening)
     /// and four-act plot beat catalog derived from docs/02_LORE_AND_WORLD/TIMELINE.md.
     /// Keeps the Choir's origin deliberately unresolved and distinguishes the three separate bells.
     /// </summary>
     public static class RegionalHistoryAndPlotCatalog
     {
+        public const int DrownedParishRelocationYear = -40;
         public const int LighthouseBellSilentYear = -11;
         public const int OrisonLossYear = -8;
         public const int OpeningYear = 0;
 
+        public static readonly RegionOverview[] RegionOverviews =
+        {
+            new RegionOverview(
+                "greyhaven",
+                "Greyhaven",
+                "The working harbour upslope from the old inlet, anchored by the west-headland lighthouse whose bell has not been confirmed since Year -11."),
+            new RegionOverview(
+                "the_shallows",
+                "The Shallows",
+                "Working reef flats and the Glass Channel where living currents test obsolete charts and establish an ordinary acoustic baseline."),
+            new RegionOverview(
+                "blackrock_reach",
+                "Blackrock Reach",
+                "Basalt walls and the Glass Cave where natural tide echoes complicate every sounding return until verified by bearing."),
+            new RegionOverview(
+                "the_outer_shoals",
+                "The Outer Shoals",
+                "Exposed banks north of the Long Ridge carrying drifted markers and survey plates older than the Orison loss."),
+            new RegionOverview(
+                "the_drowned_parish",
+                "The Drowned Parish",
+                "The submerged lower district abandoned around Year -40, holding its own empty bell mount distinct from Greyhaven's headland bell."),
+            new RegionOverview(
+                "the_hollow_trench",
+                "The Hollow Trench",
+                "The deep canyon edge along the route where the Orison vanished in Year -8 and where reliable soundings finally give way.")
+        };
+
         public static readonly HistoricalTimelineEntry[] Timeline =
         {
             new HistoricalTimelineEntry(
-                "hist.drowned_parish_relocation", -40, "the_drowned_parish",
+                "hist.drowned_parish_relocation", DrownedParishRelocationYear, "the_drowned_parish",
                 "Gradual Abandonment of the Lower District",
                 "Families carried sill beams and iron fasteners upslope over several winters before water overtook the lower landing.",
                 false),
@@ -145,6 +188,34 @@ namespace WhereTheSoundingsEnd.Narrative
                     matches.Add(Timeline[i]);
             }
             return matches;
+        }
+
+        public static string FormatRelativeYear(int relativeYear)
+        {
+            return "Year " + relativeYear;
+        }
+
+        public static bool GetRegionOverview(string regionId, out RegionOverview overview)
+        {
+            overview = default(RegionOverview);
+            if (string.IsNullOrWhiteSpace(regionId)) return false;
+            string normalized = regionId.Trim().ToLowerInvariant();
+            for (int i = 0; i < RegionOverviews.Length; i++)
+            {
+                if (string.Equals(RegionOverviews[i].RegionId, normalized, StringComparison.Ordinal))
+                {
+                    overview = RegionOverviews[i];
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static List<HistoricalTimelineEntry> GetOrderedTimeline()
+        {
+            List<HistoricalTimelineEntry> ordered = new List<HistoricalTimelineEntry>(Timeline);
+            ordered.Sort((a, b) => a.RelativeYear.CompareTo(b.RelativeYear));
+            return ordered;
         }
 
         public static List<PlotActBeat> GetBeatsForAct(int actNumber)

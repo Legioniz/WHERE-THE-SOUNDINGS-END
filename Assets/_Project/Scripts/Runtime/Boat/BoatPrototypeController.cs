@@ -229,12 +229,11 @@ namespace WhereTheSoundingsEnd.Boat
                 body.AddForce(crosswind, ForceMode.Acceleration);
 
             // The rudder needs water flowing past it. Prop wash gives a small response at low speed,
-            // while reverse travel reverses the vessel's steering response.
-            float rudderAuthority = BoatMovementMath.CalculateRudderAuthority(
+            // while reverse travel smoothly reverses the vessel's steering response without snapping.
+            float rudderAuthority = BoatMovementMath.CalculateEffectiveRudderAuthority(
                 forwardSpeed, throttle, propWashFlow, rudderFullFlowSpeed) * loadMods.TurnAuthorityMultiplier;
-            float travelDirection = Mathf.Abs(forwardSpeed) > 0.2f
-                ? Mathf.Sign(forwardSpeed)
-                : Mathf.Abs(throttle) > 0.05f ? Mathf.Sign(throttle) : 1f;
+            float travelDirection = BoatMovementMath.CalculateSteeringDirectionFactor(
+                forwardSpeed, throttle, 0.35f);
             float yawAcceleration = steering * rudderAcceleration * rudderAuthority * travelDirection;
             float yawVelocity = Vector3.Dot(body.angularVelocity, Vector3.up);
             body.AddTorque(
@@ -323,6 +322,35 @@ namespace WhereTheSoundingsEnd.Boat
         {
             float effectiveFlow = Mathf.Max(Mathf.Abs(forwardSpeed), Mathf.Abs(throttle) * propWashFlow);
             return Mathf.Clamp01(effectiveFlow / Mathf.Max(0.1f, fullFlowSpeed));
+        }
+
+        /// <summary>
+        /// Applies a gentle square-root lift at very low flow speeds so docking and
+        /// tight harbour turns feel responsive without making high-speed steering twitchy.
+        /// </summary>
+        public static float CalculateEffectiveRudderAuthority(
+            float forwardSpeed, float throttle, float propWashFlow, float fullFlowSpeed)
+        {
+            float linear = CalculateRudderAuthority(forwardSpeed, throttle, propWashFlow, fullFlowSpeed);
+            if (linear <= 0f) return 0f;
+            return Mathf.Clamp01(Mathf.Lerp(linear, Mathf.Sqrt(linear), 0.35f));
+        }
+
+        /// <summary>
+        /// Smoothly blends rudder direction across low forward/reverse speeds to eliminate
+        /// the abrupt yaw-sign flip that occurs when crossing a hard speed threshold.
+        /// </summary>
+        public static float CalculateSteeringDirectionFactor(
+            float forwardSpeed, float throttle, float transitionSpeed = 0.35f)
+        {
+            float safeBand = Mathf.Max(0.05f, transitionSpeed);
+            if (Mathf.Abs(forwardSpeed) >= safeBand)
+                return Mathf.Sign(forwardSpeed);
+
+            float speedBlend = Mathf.Clamp(forwardSpeed / safeBand, -1f, 1f);
+            float restSign = Mathf.Abs(throttle) > 0.05f ? Mathf.Sign(throttle) : 1f;
+            float blendWeight = Mathf.Abs(speedBlend);
+            return Mathf.Lerp(restSign, Mathf.Sign(forwardSpeed), blendWeight);
         }
     }
 }

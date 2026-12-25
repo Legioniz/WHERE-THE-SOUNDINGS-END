@@ -84,7 +84,9 @@ namespace WhereTheSoundingsEnd.World
         {
             Decision = decision;
             RecommendedTactic = recommendedTactic;
-            UtilityScore = Mathf.Clamp01(utilityScore);
+            UtilityScore = !float.IsNaN(utilityScore) && !float.IsInfinity(utilityScore)
+                ? Mathf.Clamp01(utilityScore)
+                : 0f;
             Reason = reason ?? string.Empty;
         }
     }
@@ -108,8 +110,11 @@ namespace WhereTheSoundingsEnd.World
             float h = Sanitize01(ctx.Harshness);
             float dist = IsFinite(ctx.DistanceMeters) ? Mathf.Max(0f, ctx.DistanceMeters) : 999f;
             float speed = IsFinite(ctx.TargetSpeedMetersPerSecond) ? Mathf.Max(0f, ctx.TargetSpeedMetersPerSecond) : 0f;
-            float fishBonus = ctx.CarriedFishCount > 0 ? Mathf.Min(1f, ctx.CarriedFishCount / 6f) : 0f;
-            float boldness = Mathf.Clamp(ctx.TimesStruckTarget * 0.06f - ctx.TimesHarbourEscaped * 0.05f, -0.18f, 0.22f);
+            int safeFish = Mathf.Max(0, ctx.CarriedFishCount);
+            int safeStrikes = Mathf.Max(0, ctx.TimesStruckTarget);
+            int safeEscapes = Mathf.Max(0, ctx.TimesHarbourEscaped);
+            float fishBonus = safeFish > 0 ? Mathf.Min(1f, safeFish / 6f) : 0f;
+            float boldness = Mathf.Clamp(safeStrikes * 0.06f - safeEscapes * 0.05f, -0.18f, 0.22f);
             float vulnerability = 1f - hull;
 
             // 1. Avoid sheltered harbour refuge unless corruption overrides self-preservation.
@@ -118,7 +123,7 @@ namespace WhereTheSoundingsEnd.World
             // 2. Break contact / tactical recovery after a lunge or repeated failures.
             float breakContactScore = ctx.IsRecoveringFromStrike
                 ? 0.92f
-                : Mathf.Clamp01((ctx.TimesHarbourEscaped * 0.14f) * (1f - cor * 0.7f) + (1f - conf) * 0.25f - app * 0.2f);
+                : Mathf.Clamp01((safeEscapes * 0.14f) * (1f - cor * 0.7f) + (1f - conf) * 0.25f - app * 0.2f);
 
             // 3. Conserve energy when sensory evidence, hunger, and suspicion are low.
             float conserveScore = Mathf.Clamp01(
@@ -231,6 +236,54 @@ namespace WhereTheSoundingsEnd.World
                 default:
                     return "No compelling cue; conserving energy.";
             }
+        }
+
+        /// <summary>
+        /// Returns a readable summary label for a creature's current decision state.
+        /// </summary>
+        public static string GetDecisionSummaryLabel(CreatureDecisionKind decision)
+        {
+            switch (decision)
+            {
+                case CreatureDecisionKind.AvoidHarbourRefuge: return "Harbour Deterred";
+                case CreatureDecisionKind.BreakContact: return "Breaking Contact";
+                case CreatureDecisionKind.InvestigateCue: return "Investigating Cue";
+                case CreatureDecisionKind.StalkAndFlank: return "Shadowing Flank";
+                case CreatureDecisionKind.HarassAndTest: return "Harassing Pass";
+                case CreatureDecisionKind.AmbushPrey: return "Ambush Commit";
+                default: return "Conserving Energy";
+            }
+        }
+
+        /// <summary>
+        /// Returns the minimum telegraph window (in seconds) before a predator commits to contact.
+        /// Ensures even aggressive outer-water ambushes give the player time to read and react.
+        /// </summary>
+        public static float CalculateTelegraphWindowSeconds(
+            CreatureDecisionKind decision, float distanceMeters, float harshness)
+        {
+            float safeDist = IsFinite(distanceMeters) ? Mathf.Max(0f, distanceMeters) : 0f;
+            float h = Sanitize01(harshness);
+            float distBonus = Mathf.Clamp01(safeDist / 80f) * 2.5f;
+
+            float baseWindow;
+            switch (decision)
+            {
+                case CreatureDecisionKind.AmbushPrey:
+                    baseWindow = Mathf.Lerp(4.2f, 2.2f, h);
+                    break;
+                case CreatureDecisionKind.HarassAndTest:
+                    baseWindow = Mathf.Lerp(5.0f, 2.8f, h);
+                    break;
+                case CreatureDecisionKind.StalkAndFlank:
+                    baseWindow = Mathf.Lerp(7.5f, 4.5f, h);
+                    break;
+                default:
+                    baseWindow = Mathf.Lerp(8.5f, 5.5f, h);
+                    break;
+            }
+
+            return Mathf.Max(1.8f, baseWindow + distBonus);
         }
 
         private static float Sanitize01(float value)

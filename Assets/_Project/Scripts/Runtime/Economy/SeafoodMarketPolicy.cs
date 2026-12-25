@@ -58,6 +58,74 @@ namespace WhereTheSoundingsEnd.Economy
             }
         }
 
+        private static readonly string[] SupportedRegionOrder =
+        {
+            "greyhaven",
+            "the_shallows",
+            "blackrock_reach",
+            "the_drowned_parish",
+            "the_outer_shoals",
+            "the_hollow_trench"
+        };
+
+        /// <summary>
+        /// Returns the supported region ID that offers the highest price multiplier
+        /// for the given seafood class (ties broken deterministically by region order).
+        /// </summary>
+        public static string GetBestMarketRegionId(SeafoodMarketClass marketClass)
+        {
+            string bestRegion = SupportedRegionOrder[0];
+            decimal bestFactor = GetDestinationFactor(bestRegion, marketClass);
+            for (int i = 1; i < SupportedRegionOrder.Length; i++)
+            {
+                string candidate = SupportedRegionOrder[i];
+                decimal factor = GetDestinationFactor(candidate, marketClass);
+                if (factor > bestFactor)
+                {
+                    bestFactor = factor;
+                    bestRegion = candidate;
+                }
+            }
+            return bestRegion;
+        }
+
+        public static string GetBestMarketName(SeafoodMarketClass marketClass)
+        {
+            return GetMarketName(GetBestMarketRegionId(marketClass));
+        }
+
+        public static decimal GetBestDestinationFactor(SeafoodMarketClass marketClass)
+        {
+            return GetDestinationFactor(GetBestMarketRegionId(marketClass), marketClass);
+        }
+
+        /// <summary>
+        /// Concise, actionable guidance comparing the current port to the peak buyer
+        /// for a given catch class.
+        /// </summary>
+        public static string BuildMarketComparisonNote(string currentRegionId, SeafoodMarketClass marketClass)
+        {
+            decimal currentFactor = GetDestinationFactor(currentRegionId, marketClass);
+            string bestRegion = GetBestMarketRegionId(marketClass);
+            decimal bestFactor = GetDestinationFactor(bestRegion, marketClass);
+            string bestName = GetMarketName(bestRegion);
+
+            if (currentFactor <= 0m)
+                return "No local buyer — haul to " + bestName + " for peak rates.";
+
+            if (currentFactor >= bestFactor)
+                return "Best price locally (" +
+                    (currentFactor * 100m).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "% base).";
+
+            decimal upliftPercent = decimal.Round(
+                ((bestFactor - currentFactor) / currentFactor) * 100m,
+                0,
+                MidpointRounding.AwayFromZero);
+            return bestName + " pays +" +
+                upliftPercent.ToString("0", System.Globalization.CultureInfo.InvariantCulture) +
+                "% more than here.";
+        }
+
         private static decimal Factor(SeafoodMarketClass marketClass,
             decimal inshore, decimal reef, decimal pelagic, decimal deepwater,
             decimal invertebrate, decimal seaweed)

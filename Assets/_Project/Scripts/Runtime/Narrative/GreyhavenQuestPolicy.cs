@@ -105,5 +105,63 @@ namespace WhereTheSoundingsEnd.Narrative
             }
             return false;
         }
+
+        public static string GetStageTitle(GreyhavenQuestStage stage)
+        {
+            switch (stage)
+            {
+                case GreyhavenQuestStage.NotStarted: return "Unstarted";
+                case GreyhavenQuestStage.Investigating: return "Silent Waters";
+                case GreyhavenQuestStage.ReadyToCompare: return "Ready to Compare";
+                case GreyhavenQuestStage.Recorded: return "Accounts Recorded";
+                default: return "Silent Waters";
+            }
+        }
+
+        public static List<GreyhavenClueObjectiveDefinition> GetRemainingClues(
+            IReadOnlyCollection<string> completedObjectiveIds)
+        {
+            HashSet<string> completedSet = new HashSet<string>(StringComparer.Ordinal);
+            if (completedObjectiveIds != null)
+            {
+                foreach (string id in completedObjectiveIds)
+                {
+                    if (!string.IsNullOrWhiteSpace(id))
+                        completedSet.Add(id.Trim());
+                }
+            }
+
+            List<GreyhavenClueObjectiveDefinition> remaining = new List<GreyhavenClueObjectiveDefinition>();
+            for (int i = 0; i < ClueObjectives.Length; i++)
+            {
+                if (!completedSet.Contains(ClueObjectives[i].ObjectiveId))
+                    remaining.Add(ClueObjectives[i]);
+            }
+            return remaining;
+        }
+
+        public static string GetNextStepGuidance(
+            GreyhavenQuestStage stage,
+            IReadOnlyCollection<string> completedObjectiveIds = null)
+        {
+            switch (stage)
+            {
+                case GreyhavenQuestStage.NotStarted:
+                    return "Speak with the Harbourmaster on the upper quay about the drifted buoy at the western mudflat.";
+                case GreyhavenQuestStage.Investigating:
+                    List<GreyhavenClueObjectiveDefinition> remaining = GetRemainingClues(completedObjectiveIds);
+                    int loggedCount = ClueObjectives.Length - remaining.Count;
+                    if (remaining.Count == 0)
+                        return "All four accounts are logged. Return to the Harbourmaster's desk to compare the silent bell against the harbour reports.";
+                    return "Compare Greyhaven's independent accounts (" + loggedCount + "/" + ClueObjectives.Length +
+                           " logged). Next lead: " + remaining[0].Label + ".";
+                case GreyhavenQuestStage.ReadyToCompare:
+                    return "All four accounts are logged. Return to the Harbourmaster's desk to compare the silent bell against the harbour reports.";
+                case GreyhavenQuestStage.Recorded:
+                    return "Act I accounts compared and recorded. Prepare to chart The Shallows baseline beyond the breakwater.";
+                default:
+                    return "Cross-check Greyhaven's harbour reports against the silent-bell log.";
+            }
+        }
     }
 }

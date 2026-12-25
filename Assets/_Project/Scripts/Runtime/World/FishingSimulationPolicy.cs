@@ -108,5 +108,46 @@ namespace WhereTheSoundingsEnd.World
             float high = Mathf.Max(low, maximumSize);
             return Mathf.Lerp(low, high, Mathf.Clamp01(quality * Mathf.Clamp01(sizeRoll)));
         }
+
+        /// <summary>
+        /// Computes a fair fight beat timing window that scales smoothly with beat index
+        /// while capping escalation so late beats remain readable and winnable.
+        /// </summary>
+        public static float CalculateFairFightWindow(
+            float baseWindow, float resistance, float tackleControl, int fightBeatIndex)
+        {
+            int clampedBeat = Mathf.Clamp(fightBeatIndex, 0, 8);
+            float escalation = 1f + clampedBeat * 0.035f;
+            return CalculateTimingWindow(baseWindow, resistance * escalation, tackleControl);
+        }
+
+        /// <summary>
+        /// Returns a 0..1 proximity score inside the timing window (1 = dead center, 0 = outside)
+        /// for clear visual/audio/haptic strike and beat telegraphing.
+        /// </summary>
+        public static float CalculateTimingAlignment(
+            float markerPosition, float targetPosition, float windowHalfWidth)
+        {
+            if (windowHalfWidth <= 0f) return 0f;
+            float distance = Mathf.Abs(markerPosition - targetPosition);
+            if (distance > windowHalfWidth) return 0f;
+            return Mathf.Clamp01(1f - distance / windowHalfWidth);
+        }
+
+        /// <summary>Normalizes line tension relative to the active tackle's safe snap limit.</summary>
+        public static float CalculateNormalizedTensionRatio(float currentTension, float safeLimit)
+        {
+            if (safeLimit <= 0.0001f) return 1f;
+            return Mathf.Clamp01(Mathf.Max(0f, currentTension) / safeLimit);
+        }
+
+        /// <summary>
+        /// Smooth 0..1 danger ramp starting above 55% of the tackle's safe limit so
+        /// UI and audio can warn players before an abrupt line snap.
+        /// </summary>
+        public static float CalculateTensionUrgency(float normalizedTensionRatio)
+        {
+            return Mathf.Clamp01((Mathf.Clamp01(normalizedTensionRatio) - 0.55f) / 0.40f);
+        }
     }
 }

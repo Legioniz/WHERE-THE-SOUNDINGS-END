@@ -77,11 +77,25 @@ namespace WhereTheSoundingsEnd.Economy
         public bool TripActive => tripActive;
         public int CompletedTrips => completedTrips;
         public long LastTripNetCents => lastTripGrossCents - lastTripExpenseCents;
-        public double LastTripNetPerHourUsd => lastTripSeconds > 0.01d
-            ? (LastTripNetCents / 100d) / (lastTripSeconds / 3600d) : 0d;
+        public double LastTripNetPerHourUsd
+        {
+            get
+            {
+                if (!IsFinite(lastTripSeconds) || lastTripSeconds <= 0.01d) return 0d;
+                double value = (LastTripNetCents / 100d) / (lastTripSeconds / 3600d);
+                return IsFinite(value) ? value : 0d;
+            }
+        }
         public long LifetimeNetCents => lifetimeGrossCents - lifetimeExpenseCents;
-        public double LifetimeNetPerHourUsd => lifetimeGameSeconds > 0.01d
-            ? (LifetimeNetCents / 100d) / (lifetimeGameSeconds / 3600d) : 0d;
+        public double LifetimeNetPerHourUsd
+        {
+            get
+            {
+                if (!IsFinite(lifetimeGameSeconds) || lifetimeGameSeconds <= 0.01d) return 0d;
+                double value = (LifetimeNetCents / 100d) / (lifetimeGameSeconds / 3600d);
+                return IsFinite(value) ? value : 0d;
+            }
+        }
 
         private void Awake()
         {
@@ -173,7 +187,8 @@ namespace WhereTheSoundingsEnd.Economy
             tripCatchWeightKg = 0f;
             tripStartRegionId = GetCurrentRegionId();
             tripLoadoutBand = GetLoadoutBand();
-            tripStartGameSeconds = seaState != null ? seaState.ElapsedGameSeconds : 0d;
+            double rawStart = seaState != null ? seaState.ElapsedGameSeconds : 0d;
+            tripStartGameSeconds = IsFinite(rawStart) && rawStart >= 0d ? rawStart : 0d;
             tripStartRealtime = Time.unscaledTimeAsDouble;
         }
 
@@ -213,8 +228,15 @@ namespace WhereTheSoundingsEnd.Economy
         {
             if (!tripActive) return;
             double now = seaState != null ? seaState.ElapsedGameSeconds : tripStartGameSeconds;
-            double duration = Math.Max(0d, now - tripStartGameSeconds);
-            if (duration < 0.01d) duration = Math.Max(0d, Time.unscaledTimeAsDouble - tripStartRealtime);
+            double deltaGame = (IsFinite(now) && IsFinite(tripStartGameSeconds))
+                ? now - tripStartGameSeconds
+                : 0d;
+            double duration = Math.Max(0d, deltaGame);
+            if (duration < 0.01d)
+            {
+                double deltaReal = Time.unscaledTimeAsDouble - tripStartRealtime;
+                duration = IsFinite(deltaReal) ? Math.Max(0d, deltaReal) : 0d;
+            }
 
             lastTripGrossCents = tripGrossCents;
             lastTripExpenseCents = tripExpenseCents;
@@ -277,6 +299,32 @@ namespace WhereTheSoundingsEnd.Economy
                 "  /  " + completedTrips + " TRIPS" +
                 "  /  " + GetLoadoutBandName(lastTripLoadoutBand) +
                 "  /  " + SeafoodMarketPolicy.GetMarketName(lastTripDestinationRegionId);
+        }
+
+        /// <summary>
+        /// Returns a concise economic warning for the most recent completed trip,
+        /// or an empty string when no trips have been completed or margins are healthy.
+        /// </summary>
+        public string BuildMarginWarning()
+        {
+            if (completedTrips <= 0) return string.Empty;
+            if (lastTripGrossCents <= 0L && lastTripExpenseCents > 0L)
+                return "WARNING: Last trip returned $0.00 revenue against $" +
+                    (lastTripExpenseCents / 100m).ToString("0.00", CultureInfo.InvariantCulture) + " in costs.";
+
+            long netCents = LastTripNetCents;
+            if (netCents < 0L)
+                return "WARNING: Last trip lost $" +
+                    (Math.Abs((decimal)netCents) / 100m).ToString("0.00", CultureInfo.InvariantCulture) +
+                    " — trim fuel burn or sell at a higher-paying port.";
+
+            decimal marginPercent = EconomyPolicy.CalculateMarginPercent(lastTripGrossCents, lastTripExpenseCents);
+            if (lastTripGrossCents > 0L && marginPercent < 15m)
+                return "CAUTION: Thin margin (" +
+                    marginPercent.ToString("0.0", CultureInfo.InvariantCulture) +
+                    "%) — operating costs consumed most of the haul.";
+
+            return string.Empty;
         }
 
         public string BuildBalanceReport()

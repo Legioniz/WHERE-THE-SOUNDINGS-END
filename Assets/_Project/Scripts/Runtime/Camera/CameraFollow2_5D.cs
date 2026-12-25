@@ -24,6 +24,7 @@ namespace WhereTheSoundingsEnd.CameraSystem
         [Header("Movement anticipation")]
         [SerializeField, Min(0.0f)] private float lookAheadSeconds = 0.72f;
         [SerializeField, Min(0.0f)] private float maximumLookAheadDistance = 6.0f;
+        [SerializeField, Min(0.0f)] private float lookAheadDeadzoneSpeed = 0.25f;
 
         [Header("Turning response")]
         [SerializeField, Min(0.0f)] private float turnBankSensitivity = 1.35f;
@@ -33,6 +34,7 @@ namespace WhereTheSoundingsEnd.CameraSystem
         [SerializeField, Range(0.0f, 1.0f)] private float waveTiltInfluence = 0.25f;
         [SerializeField, Range(0.0f, 5.0f)] private float maximumWaveTilt = 1.5f;
         [SerializeField, Min(0.01f)] private float rotationSmoothTime = 0.34f;
+        [SerializeField, Range(0.0f, 1.0f)] private float seaStateSmoothTimeScale = 0.35f;
 
         [Header("Dynamic framing & accessibility")]
         [SerializeField, Min(0.0f)] private float speedZoomOutAmount = 5.5f;
@@ -43,6 +45,7 @@ namespace WhereTheSoundingsEnd.CameraSystem
         private Vector3 smoothVelocity;
         private Vector3 rotationSmoothVelocity;
         private Camera cachedCamera;
+        private SeaStateDirector cachedSeaState;
         private float baseOrthoSize;
         private float zoomVelocity;
 
@@ -68,6 +71,7 @@ namespace WhereTheSoundingsEnd.CameraSystem
         {
             ResolveTargetBody();
             cachedCamera = GetComponent<Camera>();
+            cachedSeaState = FindFirstObjectByType<SeaStateDirector>();
             if (cachedCamera != null) baseOrthoSize = cachedCamera.orthographicSize;
         }
 
@@ -77,7 +81,9 @@ namespace WhereTheSoundingsEnd.CameraSystem
             rotationSmoothTime = Mathf.Max(0.01f, rotationSmoothTime);
             lookAheadSeconds = Mathf.Max(0.0f, lookAheadSeconds);
             maximumLookAheadDistance = Mathf.Max(0.0f, maximumLookAheadDistance);
+            lookAheadDeadzoneSpeed = Mathf.Max(0.0f, lookAheadDeadzoneSpeed);
             turnBankSensitivity = Mathf.Max(0.0f, turnBankSensitivity);
+            seaStateSmoothTimeScale = Mathf.Clamp01(seaStateSmoothTimeScale);
         }
 
         private void LateUpdate()
@@ -85,15 +91,18 @@ namespace WhereTheSoundingsEnd.CameraSystem
             if (target == null) return;
 
             ResolveTargetBody();
+            if (cachedSeaState == null)
+                cachedSeaState = FindFirstObjectByType<SeaStateDirector>();
 
             Vector3 vesselVelocity = targetBody != null
                 ? targetBody.linearVelocity
                 : Vector3.zero;
 
-            Vector3 movementLead = CameraFollowMath.CalculateLookAhead(
+            Vector3 movementLead = CameraFollowMath.CalculateDampedLookAhead(
                 vesselVelocity,
                 lookAheadSeconds,
-                maximumLookAheadDistance);
+                maximumLookAheadDistance,
+                lookAheadDeadzoneSpeed);
 
             Vector3 waveNormal = Vector3.up;
             bool sampledWave = seaSurface != null &&
@@ -102,6 +111,10 @@ namespace WhereTheSoundingsEnd.CameraSystem
                     out _,
                     out waveNormal,
                     out _);
+
+            float seaDisturbance = cachedSeaState != null ? cachedSeaState.SeaDisturbance : 0.0f;
+            float activeSmoothTime = CameraFollowMath.CalculateSeaStateSmoothTime(
+                smoothTime, seaDisturbance, seaStateSmoothTimeScale, reducedMotion);
 
             // The hull already heaves through buoyancy. Do not add a second camera wave-height
             // offset; follow the physical vessel motion and use only a restrained surface tilt.
@@ -115,7 +128,7 @@ namespace WhereTheSoundingsEnd.CameraSystem
                 transform.position,
                 desiredPosition,
                 ref smoothVelocity,
-                smoothTime);
+                activeSmoothTime);
 
             if (cachedCamera != null && cachedCamera.orthographic && baseOrthoSize > 0.1f)
             {
@@ -126,24 +139,19 @@ namespace WhereTheSoundingsEnd.CameraSystem
                     cachedCamera.orthographicSize, targetOrtho, ref zoomVelocity, zoomSmoothTime);
             }
 
-            float turnBank = targetBody != null
+            float turnBank = targetBody != null && !reducedMotion
                 ? CameraFollowMath.CalculateTurnBank(
                     targetBody.angularVelocity.y,
                     turnBankSensitivity,
                     maximumTurnBank)
                 : 0.0f;
 
-            float wavePitch = 0.0f;
-            float waveRoll = 0.0f;
-            if (sampledWave)
-            {
-                wavePitch = Mathf.Atan2(-waveNormal.z, waveNormal.y) * Mathf.Rad2Deg * waveTiltInfluence;
-                waveRoll = Mathf.Atan2(waveNormal.x, waveNormal.y) * Mathf.Rad2Deg * waveTiltInfluence;
-                wavePitch = Mathf.Clamp(wavePitch, -maximumWaveTilt, maximumWaveTilt);
-                waveRoll = Mathf.Clamp(waveRoll, -maximumWaveTilt, maximumWaveTilt);
-            }
+            Vector2 waveTilt = sampledWave
+                ? CameraFollowMath.CalculateRestrainedWaveTilt(
+                    waveNormal, waveTiltInfluence, maximumWaveTilt, reducedMotion)
+                : Vector2.zero;
 
-            Vector3 desiredEuler = cameraEulerAngles + new Vector3(wavePitch, 0.0f, waveRoll + turnBank);
+            Vector3 desiredEuler = cameraEulerAngles + new Vector3(waveTilt.x, 0.0f, waveTilt.y + turnBank);
             Vector3 currentEuler = transform.eulerAngles;
             currentEuler.x = Mathf.SmoothDampAngle(
                 currentEuler.x, desiredEuler.x, ref rotationSmoothVelocity.x, rotationSmoothTime);
@@ -209,6 +217,63 @@ namespace WhereTheSoundingsEnd.CameraSystem
             float x = Mathf.Sin(timeSeconds * 17.3f) * amp;
             float z = Mathf.Cos(timeSeconds * 13.7f) * amp;
             return new Vector3(x, 0.0f, z);
+        }
+
+        /// <summary>
+        /// Look-ahead with a small horizontal speed deadzone so wave bobbing while
+        /// moored does not introduce subtle camera drift.
+        /// </summary>
+        public static Vector3 CalculateDampedLookAhead(
+            Vector3 velocity,
+            float leadTime,
+            float maximumDistance,
+            float deadzoneSpeed)
+        {
+            Vector3 horizontalVelocity = Vector3.ProjectOnPlane(velocity, Vector3.up);
+            float speed = horizontalVelocity.magnitude;
+            float safeDeadzone = Mathf.Max(0.0f, deadzoneSpeed);
+            if (speed <= safeDeadzone) return Vector3.zero;
+
+            float effectiveSpeed = speed - safeDeadzone;
+            Vector3 scaledVelocity = horizontalVelocity * (effectiveSpeed / speed);
+            return CalculateLookAhead(scaledVelocity, leadTime, maximumDistance);
+        }
+
+        /// <summary>
+        /// Increases position damping slightly in rough seas and reduced-motion mode
+        /// so the camera feels weighty without high-frequency horizon jitter.
+        /// </summary>
+        public static float CalculateSeaStateSmoothTime(
+            float baseSmoothTime,
+            float seaDisturbance,
+            float disturbanceScale,
+            bool reducedMotion)
+        {
+            float safeBase = Mathf.Max(0.01f, baseSmoothTime);
+            float clampedDisturbance = Mathf.Clamp01(seaDisturbance);
+            float safeScale = Mathf.Clamp01(disturbanceScale);
+            float motionMultiplier = reducedMotion ? 1.2f : 1.0f;
+            return safeBase * (1.0f + clampedDisturbance * safeScale) * motionMultiplier;
+        }
+
+        /// <summary>
+        /// Converts a water surface normal into bounded pitch (x) and roll (y) degrees,
+        /// returning zero when reduced motion is enabled.
+        /// </summary>
+        public static Vector2 CalculateRestrainedWaveTilt(
+            Vector3 waveNormal,
+            float influence,
+            float maximumTiltDegrees,
+            bool reducedMotion)
+        {
+            if (reducedMotion || waveNormal.y <= 0.0001f) return Vector2.zero;
+            float safeInfluence = Mathf.Clamp01(influence);
+            float safeMax = Mathf.Max(0.0f, maximumTiltDegrees);
+            float pitch = Mathf.Atan2(-waveNormal.z, waveNormal.y) * Mathf.Rad2Deg * safeInfluence;
+            float roll = Mathf.Atan2(waveNormal.x, waveNormal.y) * Mathf.Rad2Deg * safeInfluence;
+            return new Vector2(
+                Mathf.Clamp(pitch, -safeMax, safeMax),
+                Mathf.Clamp(roll, -safeMax, safeMax));
         }
     }
 }

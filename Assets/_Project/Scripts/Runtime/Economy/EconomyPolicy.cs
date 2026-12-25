@@ -42,11 +42,16 @@ namespace WhereTheSoundingsEnd.Economy
             decimal demand = Clamp(demandFactor, MinimumDemandFactor, MaximumDemandFactor);
             decimal live = Clamp(liveConditionFactor, MinimumLiveConditionFactor, MaximumLiveConditionFactor);
 
-            decimal revenueUsd = saleQuantity * basePriceUsdPerUnit * destinationFactor *
-                                 quality * freshness * demand * live;
-            decimal cents = decimal.Round(revenueUsd * 100m, 0, MidpointRounding.AwayFromZero);
-            if (cents >= long.MaxValue) return long.MaxValue;
-            return Math.Max(0L, (long)cents);
+            try
+            {
+                decimal revenueUsd = saleQuantity * basePriceUsdPerUnit * destinationFactor *
+                                     quality * freshness * demand * live;
+                return ToCents(revenueUsd);
+            }
+            catch (OverflowException)
+            {
+                return long.MaxValue;
+            }
         }
 
         /// <summary>
@@ -65,19 +70,92 @@ namespace WhereTheSoundingsEnd.Economy
             decimal denominator = Math.Max(targetStock, minimumStock);
             decimal shortageRatio = (targetStock - (decimal)currentStock) / denominator;
             decimal response = Math.Max(0m, scarcityResponse);
-            return Clamp(1m + response * shortageRatio, MinimumDemandFactor, MaximumDemandFactor);
+            try
+            {
+                return Clamp(1m + response * shortageRatio, MinimumDemandFactor, MaximumDemandFactor);
+            }
+            catch (OverflowException)
+            {
+                if (shortageRatio > 0m) return MaximumDemandFactor;
+                if (shortageRatio < 0m) return MinimumDemandFactor;
+                return 1.00m;
+            }
         }
 
         public static long CalculateRepairCostCents(decimal missingIntegrity, decimal costUsdPerIntegrityPoint)
         {
             if (missingIntegrity <= 0m || costUsdPerIntegrityPoint <= 0m) return 0L;
-            return ToCents(missingIntegrity * costUsdPerIntegrityPoint);
+            return MultiplyToCents(missingIntegrity, costUsdPerIntegrityPoint);
         }
 
         public static long CalculateFuelCostCents(decimal fuelUnits, decimal costUsdPerFuelUnit)
         {
             if (fuelUnits <= 0m || costUsdPerFuelUnit <= 0m) return 0L;
-            return ToCents(fuelUnits * costUsdPerFuelUnit);
+            return MultiplyToCents(fuelUnits, costUsdPerFuelUnit);
+        }
+
+        /// <summary>
+        /// Computes net profit in cents without overflow or underflow wrap-around.
+        /// </summary>
+        public static long CalculateNetProfitCents(long grossRevenueCents, long operatingExpenseCents)
+        {
+            decimal net = (decimal)grossRevenueCents - operatingExpenseCents;
+            if (net >= long.MaxValue) return long.MaxValue;
+            if (net <= long.MinValue) return long.MinValue;
+            return (long)net;
+        }
+
+        /// <summary>
+        /// Returns operating profit margin as a percentage rounded to one decimal place.
+        /// Returns 0 when gross revenue is zero or negative.
+        /// </summary>
+        public static decimal CalculateMarginPercent(long grossRevenueCents, long operatingExpenseCents)
+        {
+            if (grossRevenueCents <= 0L) return 0m;
+            decimal net = (decimal)grossRevenueCents - operatingExpenseCents;
+            decimal margin = (net / grossRevenueCents) * 100m;
+            return decimal.Round(margin, 1, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>
+        /// Quick break-even check comparing gross catch revenue against fuel and repair outlays.
+        /// </summary>
+        public static bool IsTripProfitable(long grossRevenueCents, long fuelCostCents, long repairCostCents)
+        {
+            decimal safeFuel = Math.Max(0m, fuelCostCents);
+            decimal safeRepair = Math.Max(0m, repairCostCents);
+            return (decimal)grossRevenueCents > safeFuel + safeRepair;
+        }
+
+        /// <summary>
+        /// Concise, actionable break-even assessment for a completed or planned expedition.
+        /// </summary>
+        public static string BuildTripProfitabilityNote(
+            long grossRevenueCents,
+            long fuelCostCents,
+            long repairCostCents)
+        {
+            decimal safeGross = Math.Max(0m, grossRevenueCents);
+            decimal safeFuel = Math.Max(0m, fuelCostCents);
+            decimal safeRepair = Math.Max(0m, repairCostCents);
+            decimal totalCost = safeFuel + safeRepair;
+            decimal net = safeGross - totalCost;
+
+            string netText = (Math.Abs(net) / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            if (safeGross <= 0m && totalCost <= 0m)
+                return "BREAK-EVEN: No revenue or operating expenses recorded.";
+            if (net < 0m)
+                return "LOSS: Short by $" + netText + " — reduce fuel burn or target higher-value markets.";
+            if (net == 0m)
+                return "BREAK-EVEN: Revenue covered fuel and repairs with $0.00 surplus.";
+
+            decimal marginPercent = decimal.Round((net / safeGross) * 100m, 1, MidpointRounding.AwayFromZero);
+            if (marginPercent < 15m)
+                return "THIN MARGIN: $" + netText + " profit (" +
+                    marginPercent.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) +
+                    "%) — watch fuel and hull wear.";
+            return "PROFITABLE: $" + netText + " net (" +
+                marginPercent.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "% margin).";
         }
 
         /// <summary>
@@ -101,11 +179,30 @@ namespace WhereTheSoundingsEnd.Economy
             return true;
         }
 
+        private static long MultiplyToCents(decimal quantity, decimal unitPriceUsd)
+        {
+            try
+            {
+                return ToCents(quantity * unitPriceUsd);
+            }
+            catch (OverflowException)
+            {
+                return long.MaxValue;
+            }
+        }
+
         private static long ToCents(decimal amountUsd)
         {
             if (amountUsd <= 0m) return 0L;
-            decimal cents = decimal.Round(amountUsd * 100m, 0, MidpointRounding.AwayFromZero);
-            return cents >= long.MaxValue ? long.MaxValue : (long)cents;
+            try
+            {
+                decimal cents = decimal.Round(amountUsd * 100m, 0, MidpointRounding.AwayFromZero);
+                return cents >= long.MaxValue ? long.MaxValue : Math.Max(0L, (long)cents);
+            }
+            catch (OverflowException)
+            {
+                return long.MaxValue;
+            }
         }
 
         private static decimal Clamp(decimal value, decimal minimum, decimal maximum)

@@ -29,11 +29,18 @@ namespace WhereTheSoundingsEnd.World
             float heartbeatTensionVolume,
             float lowPassCutoffNormalized)
         {
-            AmbienceVolume = Mathf.Clamp01(ambienceVolume);
-            WindHowlVolume = Mathf.Clamp01(windHowlVolume);
-            HullCreakVolume = Mathf.Clamp01(hullCreakVolume);
-            HeartbeatTensionVolume = Mathf.Clamp01(heartbeatTensionVolume);
-            LowPassCutoffNormalized = Mathf.Clamp(lowPassCutoffNormalized, 0.15f, 1.0f);
+            AmbienceVolume = Finite01(ambienceVolume);
+            WindHowlVolume = Finite01(windHowlVolume);
+            HullCreakVolume = Finite01(hullCreakVolume);
+            HeartbeatTensionVolume = Finite01(heartbeatTensionVolume);
+            LowPassCutoffNormalized = !float.IsNaN(lowPassCutoffNormalized) && !float.IsInfinity(lowPassCutoffNormalized)
+                ? Mathf.Clamp(lowPassCutoffNormalized, 0.15f, 1.0f)
+                : 1.0f;
+        }
+
+        private static float Finite01(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value) ? Mathf.Clamp01(value) : 0f;
         }
     }
 
@@ -116,6 +123,43 @@ namespace WhereTheSoundingsEnd.World
                 return new ImmersionCueResult(ImmersionCueKind.StormFront, "[cold spray stings the wheelhouse glass]");
 
             return new ImmersionCueResult(ImmersionCueKind.None, string.Empty);
+        }
+
+        /// <summary>
+        /// Returns a short readable mood tag for an immersion cue kind.
+        /// </summary>
+        public static string GetCueMoodLabel(ImmersionCueKind kind)
+        {
+            switch (kind)
+            {
+                case ImmersionCueKind.PredatorShadow:
+                case ImmersionCueKind.EerieSilence:
+                    return "Dread";
+                case ImmersionCueKind.LowFuelGutter:
+                case ImmersionCueKind.StormFront:
+                    return "Warning";
+                case ImmersionCueKind.HullCreak:
+                case ImmersionCueKind.EngineStrain:
+                    return "Strain";
+                case ImmersionCueKind.ArtifactHum:
+                    return "Uncanny";
+                default:
+                    return "Calm";
+            }
+        }
+
+        /// <summary>
+        /// Computes a normalized [0, 1] tension index summarizing the current audio mix.
+        /// </summary>
+        public static float CalculateAudioTensionIndex(DynamicAudioMixState mix)
+        {
+            float heartbeat = Sanitize01(mix.HeartbeatTensionVolume);
+            float creak = Sanitize01(mix.HullCreakVolume);
+            float muffle = 1f - Mathf.Clamp01(
+                !float.IsNaN(mix.LowPassCutoffNormalized) && !float.IsInfinity(mix.LowPassCutoffNormalized)
+                    ? mix.LowPassCutoffNormalized
+                    : 1f);
+            return Mathf.Clamp01(heartbeat * 0.55f + creak * 0.25f + muffle * 0.20f);
         }
 
         private static float Sanitize01(float value)
