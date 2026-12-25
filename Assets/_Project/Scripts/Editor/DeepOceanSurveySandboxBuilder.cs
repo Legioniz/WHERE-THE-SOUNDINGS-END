@@ -128,6 +128,7 @@ namespace WhereTheSoundingsEnd.Editor
             world.AddComponent<AutosaveController>();
             world.AddComponent<RandomStreamCoordinator>();
             world.AddComponent<GameIntelligenceDirector>();
+            world.AddComponent<ImmersionAtmosphereBridge>();
             AcousticWorldListener acoustic = world.AddComponent<AcousticWorldListener>();
             acoustic.Configure(seaState);
             world.AddComponent<FishermanAtmosphereDirector>();
