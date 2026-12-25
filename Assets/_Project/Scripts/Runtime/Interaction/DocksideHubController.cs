@@ -805,6 +805,22 @@ namespace WhereTheSoundingsEnd.Interaction
             summary.style.whiteSpace = WhiteSpace.Normal;
             summary.style.color = new Color(0.82f, 0.78f, 0.66f);
             vendorActions.Add(summary);
+            if (canQuote && offer != null && offer.Count > 0)
+            {
+                CargoItemDefinition firstDef = cargoHold.GetItemDefinition(offer[0].itemId);
+                string priceTip = firstDef != null
+                    ? SeafoodMarketPolicy.BuildMarketComparisonNote(maraMarket.ActiveMarketRegionId, firstDef.MarketClass)
+                    : string.Empty;
+                if (!string.IsNullOrEmpty(priceTip))
+                {
+                    Label tip = new Label(priceTip);
+                    tip.style.whiteSpace = WhiteSpace.Normal;
+                    tip.style.color = new Color(0.66f, 0.74f, 0.70f);
+                    tip.style.fontSize = 11;
+                    tip.style.marginBottom = 6;
+                    vendorActions.Add(tip);
+                }
+            }
             if (canQuote)
             {
                 System.Text.StringBuilder itemized = new System.Text.StringBuilder();

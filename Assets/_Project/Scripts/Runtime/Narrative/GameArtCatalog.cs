@@ -154,9 +154,26 @@ namespace WhereTheSoundingsEnd.Narrative
             return null;
         }
 
+        public static string ResolveUiIconPath(string iconId)
+        {
+            if (string.IsNullOrWhiteSpace(iconId)) return null;
+            string key = iconId.Trim().ToLowerInvariant();
+
+            if (key.Contains("compass") || key.Contains("chart") || key.Contains("nav")) return "Art/ui/compass";
+            if (key.Contains("hull") || key.Contains("shield") || key.Contains("repair")) return "Art/ui/hull";
+            if (key.Contains("fuel") || key.Contains("diesel") || key.Contains("tank")) return "Art/ui/fuel";
+            if (key.Contains("lantern") || key.Contains("light") || key.Contains("beacon")) return "Art/ui/lantern";
+            if (key.Contains("sonar") || key.Contains("sounding") || key.Contains("acoustic")) return "Art/ui/sonar";
+            if (key.Contains("journal") || key.Contains("log") || key.Contains("book")) return "Art/ui/journal";
+            if (key.Contains("anchor") || key.Contains("moor") || key.Contains("harbour")) return "Art/ui/anchor";
+            if (key.Contains("hazard") || key.Contains("warn") || key.Contains("alert") || key.Contains("danger")) return "Art/ui/hazard";
+
+            return null;
+        }
+
         public static int CountKnownCatalogEntries()
         {
-            return 3 + 8 + 6 + 8 + 8 + 8 + 6;
+            return 3 + 8 + 6 + 8 + 8 + 8 + 6 + 8;
         }
     }
 }

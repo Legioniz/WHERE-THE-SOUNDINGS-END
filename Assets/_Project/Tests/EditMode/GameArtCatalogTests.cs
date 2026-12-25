@@ -19,7 +19,7 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.TitleBackdropPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.ChartBackgroundPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.WorkboatCardPath)), Is.True);
-            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(47));
+            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(55));
         }
 
         [Test]
@@ -118,6 +118,23 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
                 string path = GameArtCatalog.ResolveStructurePath(s);
                 Assert.That(path, Is.Not.Null.And.Not.Empty, "Missing structure mapping for " + s);
                 Assert.That(File.Exists(ResourceToDiskPath(path)), Is.True, "Missing structure file for " + path);
+            }
+        }
+
+        [Test]
+        public void UiIcons_ResolveAndExist()
+        {
+            string[] icons =
+            {
+                "compass", "hull", "fuel", "lantern",
+                "sonar", "journal", "anchor", "hazard"
+            };
+
+            foreach (string icon in icons)
+            {
+                string path = GameArtCatalog.ResolveUiIconPath(icon);
+                Assert.That(path, Is.Not.Null.And.Not.Empty, "Missing UI icon mapping for " + icon);
+                Assert.That(File.Exists(ResourceToDiskPath(path)), Is.True, "Missing UI icon file for " + path);
             }
         }
     }

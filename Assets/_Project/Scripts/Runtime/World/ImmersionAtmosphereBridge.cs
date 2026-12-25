@@ -27,6 +27,8 @@ namespace WhereTheSoundingsEnd.World
 
         public DynamicAudioMixState CurrentAudioMix { get; private set; }
         public ImmersionCueKind LastCue => lastCue;
+        public string ActiveMoodLabel => ImmersionCuePolicy.GetCueMoodLabel(lastCue);
+        public float AudioTensionIndex => ImmersionCuePolicy.CalculateAudioTensionIndex(CurrentAudioMix);
 
         private void Awake()
         {
@@ -91,7 +93,10 @@ namespace WhereTheSoundingsEnd.World
                     normal = { textColor = new Color(0.80f, 0.86f, 0.85f, 0.90f) }
                 };
             }
-            GUI.Label(new Rect(Screen.width * 0.5f - 290f, Screen.height - 126f, 580f, 26f), activeCueText, cachedCueStyle);
+            string cueLine = string.IsNullOrEmpty(ActiveMoodLabel)
+                ? activeCueText
+                : "[" + ActiveMoodLabel.ToUpperInvariant() + "]  " + activeCueText;
+            GUI.Label(new Rect(Screen.width * 0.5f - 290f, Screen.height - 126f, 580f, 26f), cueLine, cachedCueStyle);
         }
     }
 }

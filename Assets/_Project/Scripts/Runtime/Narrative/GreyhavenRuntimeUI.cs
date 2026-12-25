@@ -1352,6 +1352,9 @@ namespace WhereTheSoundingsEnd.Narrative
                     ? "Material, wear and markings are recorded as evidence. The object's maker, intended use and route into the wreck field remain unconfirmed."
                     : "The specimen is identified by the current catalogue. Its presence here does not explain the unusual returns reported elsewhere in these waters.");
             AddJournalDetailLabel("ARCHIVE STATUS", "RECOVERED AND SECURED  /  ENTRY RETAINED IN CAMPAIGN RECORD");
+            RegionalHistoryAndPlotCatalog.RegionOverview entryRegion;
+            if (RegionalHistoryAndPlotCatalog.GetRegionOverview(region, out entryRegion))
+                AddJournalDetailLabel("WATERS OF ORIGIN  /  " + entryRegion.DisplayName.ToUpperInvariant(), entryRegion.Summary);
         }
 
         private void ShowJournalFinding(DeepOceanPhenomenonSite site)
@@ -1373,6 +1376,9 @@ namespace WhereTheSoundingsEnd.Narrative
             AddJournalDetailLabel("UNRESOLVED NOTES",
                 "The sounding is repeatable enough to be entered in the survey register. Its source has not been established. A recorded return is not a confirmed explanation.");
             AddJournalDetailLabel("ARCHIVE STATUS", "SOUNDING RECORDED  /  ORIGIN UNRESOLVED");
+            RegionalHistoryAndPlotCatalog.RegionOverview findingRegion;
+            if (RegionalHistoryAndPlotCatalog.GetRegionOverview(region, out findingRegion))
+                AddJournalDetailLabel("WATERS OF RECORD  /  " + findingRegion.DisplayName.ToUpperInvariant(), findingRegion.Summary);
         }
 
         private void AddJournalDetailArtwork(string resourcePath)

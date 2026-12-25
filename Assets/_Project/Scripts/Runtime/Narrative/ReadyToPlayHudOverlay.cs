@@ -30,6 +30,13 @@ namespace WhereTheSoundingsEnd.Narrative
         private SpatialCargoHold cargoHold;
         private ExpeditionEconomyTelemetry economyTelemetry;
         private FishingSystemDirector fishingSystem;
+        private RegionalChartController regionalChart;
+        private ImmersionAtmosphereBridge immersionBridge;
+
+        private string lastObservedRegionId = string.Empty;
+        private float regionBannerTimer;
+        private string activeRegionBannerTitle = string.Empty;
+        private string activeRegionBannerSummary = string.Empty;
 
         private GUIStyle cachedTitleStyle;
         private GUIStyle cachedBodyStyle;
@@ -52,6 +59,8 @@ namespace WhereTheSoundingsEnd.Narrative
             cargoHold = FindFirstObjectByType<SpatialCargoHold>();
             economyTelemetry = FindFirstObjectByType<ExpeditionEconomyTelemetry>();
             fishingSystem = FindFirstObjectByType<FishingSystemDirector>();
+            regionalChart = FindFirstObjectByType<RegionalChartController>();
+            immersionBridge = FindFirstObjectByType<ImmersionAtmosphereBridge>();
             ApplySettings();
         }
 
@@ -59,6 +68,27 @@ namespace WhereTheSoundingsEnd.Narrative
         {
             if (Keyboard.current != null && Keyboard.current.f2Key.wasPressedThisFrame)
                 settingsOpen = !settingsOpen;
+
+            if (regionBannerTimer > 0f)
+                regionBannerTimer = Mathf.Max(0f, regionBannerTimer - Time.unscaledDeltaTime);
+
+            if (regionalChart != null && !string.IsNullOrWhiteSpace(regionalChart.CurrentRegionId) &&
+                !string.Equals(lastObservedRegionId, regionalChart.CurrentRegionId, System.StringComparison.OrdinalIgnoreCase))
+            {
+                lastObservedRegionId = regionalChart.CurrentRegionId;
+                RegionalHistoryAndPlotCatalog.RegionOverview overview;
+                if (RegionalHistoryAndPlotCatalog.GetRegionOverview(lastObservedRegionId, out overview))
+                {
+                    activeRegionBannerTitle = overview.DisplayName.ToUpperInvariant();
+                    activeRegionBannerSummary = overview.Summary;
+                }
+                else
+                {
+                    activeRegionBannerTitle = FieldJournalPolicy.GetRegionDisplayName(lastObservedRegionId).ToUpperInvariant();
+                    activeRegionBannerSummary = string.Empty;
+                }
+                regionBannerTimer = 5.5f;
+            }
         }
 
         private void ApplySettings()
@@ -143,9 +173,33 @@ namespace WhereTheSoundingsEnd.Narrative
                     badgeText,
                     cachedBadgeStyle);
                 cachedBadgeStyle.normal.textColor = prev;
+
+                // Subtle maritime icon strip flanking the top pacing badge
+                Texture2D iconTex = GameArtCatalog.LoadTexture(
+                    GameArtCatalog.ResolveUiIconPath(
+                        (intelligence != null && intelligence.CurrentPacing.PressureBand == PlayerPressureBand.Critical)
+                            ? "hazard"
+                            : "sonar"));
+                if (iconTex != null)
+                    GUI.DrawTexture(new Rect(Screen.width * 0.5f - 304f, 65f, 20f, 20f), iconTex, ScaleMode.ScaleToFit);
             }
 
-            // Diegetic fishing tension bar when fighting a catch
+            // Diegetic region-entry lore nameplate
+            if (regionBannerTimer > 0f && !settingsOpen && !string.IsNullOrEmpty(activeRegionBannerTitle))
+            {
+                float fade = Mathf.Clamp01(regionBannerTimer / 1.2f);
+                Color prevGui = GUI.color;
+                GUI.color = new Color(1f, 1f, 1f, fade);
+                Texture2D compassIcon = GameArtCatalog.LoadTexture(GameArtCatalog.ResolveUiIconPath("compass"));
+                if (compassIcon != null)
+                    GUI.DrawTexture(new Rect(Screen.width * 0.5f - 220f, 94f, 22f, 22f), compassIcon, ScaleMode.ScaleToFit);
+                GUI.Label(new Rect(Screen.width * 0.5f - 190f, 94f, 380f, 20f), activeRegionBannerTitle, cachedTitleStyle);
+                if (!string.IsNullOrEmpty(activeRegionBannerSummary))
+                    GUI.Label(new Rect(Screen.width * 0.5f - 220f, 116f, 440f, 34f), activeRegionBannerSummary, cachedControlsStyle);
+                GUI.color = prevGui;
+            }
+
+            // Diegetic fishing tension & timing sweet-spot bars when hooking or fighting a catch
             if (fishingSystem != null && !settingsOpen &&
                 (fishingSystem.Phase == FishingEncounterPhase.HookWindow || fishingSystem.Phase == FishingEncounterPhase.Fighting))
             {
@@ -157,6 +211,23 @@ namespace WhereTheSoundingsEnd.Narrative
                 float urgency = fishingSystem.TensionUrgency;
 
                 Color prevBg = GUI.color;
+                // Timing sweet-spot bar directly above tension bar
+                float timingY = barY - 18f;
+                float timingH = 7f;
+                float targetCenter = Mathf.Clamp01(fishingSystem.CurrentTargetPhaseNormalized);
+                float halfWidth = Mathf.Clamp(fishingSystem.CurrentTimingWindowHalfWidth, 0.02f, 0.45f);
+                float winStart = Mathf.Clamp01(targetCenter - halfWidth);
+                float winEnd = Mathf.Clamp01(targetCenter + halfWidth);
+                float marker = Mathf.Clamp01(fishingSystem.CurrentTimingMarkerNormalized);
+
+                GUI.color = new Color(0.08f, 0.11f, 0.12f, 0.85f);
+                GUI.DrawTexture(new Rect(barX - 1f, timingY - 1f, barW + 2f, timingH + 2f), Texture2D.whiteTexture);
+                GUI.color = new Color(0.42f, 0.72f, 0.64f, 0.85f);
+                GUI.DrawTexture(new Rect(barX + winStart * barW, timingY, Mathf.Max(4f, (winEnd - winStart) * barW), timingH), Texture2D.whiteTexture);
+                GUI.color = GameColorSystem.UiTextPrimary;
+                GUI.DrawTexture(new Rect(barX + marker * barW - 2f, timingY - 2f, 4f, timingH + 4f), Texture2D.whiteTexture);
+
+                // Line tension bar
                 GUI.color = new Color(0.08f, 0.11f, 0.12f, 0.85f);
                 GUI.DrawTexture(new Rect(barX - 1f, barY - 1f, barW + 2f, barH + 2f), Texture2D.whiteTexture);
                 GUI.color = urgency >= 0.7f
@@ -168,9 +239,9 @@ namespace WhereTheSoundingsEnd.Narrative
                 GUI.color = prevBg;
 
                 string label = fishingSystem.Phase == FishingEncounterPhase.HookWindow
-                    ? "SET HOOK"
+                    ? "SET HOOK  [SPACE / F]"
                     : urgency >= 0.7f ? "LINE STRAINING" : "PLAYING LINE";
-                GUI.Label(new Rect(barX, barY - 18f, barW, 16f), label, cachedControlsStyle);
+                GUI.Label(new Rect(barX, timingY - 18f, barW, 16f), label, cachedControlsStyle);
             }
 
             if (!settingsOpen) return;
@@ -262,6 +333,11 @@ namespace WhereTheSoundingsEnd.Narrative
                 string marginWarning = economyTelemetry.BuildMarginWarning();
                 if (!string.IsNullOrEmpty(marginWarning))
                     readinessText += "\n" + marginWarning;
+            }
+            if (immersionBridge != null && !string.IsNullOrEmpty(immersionBridge.ActiveMoodLabel))
+            {
+                readinessText += "\nAtmosphere: " + immersionBridge.ActiveMoodLabel +
+                    " (" + Mathf.RoundToInt(immersionBridge.AudioTensionIndex * 100f) + "%)";
             }
 
             GUI.Label(new Rect(x + 18f, y + 244f, w - 36f, 118f), readinessText, cachedBodyStyle);
