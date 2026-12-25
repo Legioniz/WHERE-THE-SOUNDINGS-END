@@ -12,7 +12,8 @@ namespace WhereTheSoundingsEnd.World
         Squid,
         Kelp,
         AberrantFish,
-        AbyssalPredator
+        AbyssalPredator,
+        Junk
     }
 
     public readonly struct CaughtSpecimenProfile
@@ -94,6 +95,12 @@ namespace WhereTheSoundingsEnd.World
             if (key.Contains("herring") || key.Contains("mackerel") || key.Contains("smelt") ||
                 key.Contains("sardine") || key.Contains("sprat") || key.Contains("capelin"))
                 return CaughtSpecimenArchetype.Herring;
+
+            if (key.Contains("jnk") || key.Contains("junk") || key.Contains("debris") ||
+                key.Contains("scrap") || key.Contains("tin") || key.Contains("boot") ||
+                key.Contains("chain") || key.Contains("crate") || key.Contains("drum") ||
+                key.Contains("tangled"))
+                return CaughtSpecimenArchetype.Junk;
 
             if (key.Contains("cod") || key.Contains("haddock") || key.Contains("pollock") ||
                 key.Contains("coalfish") || key.Contains("saithe") || key.Contains("whiting") ||
@@ -186,6 +193,16 @@ namespace WhereTheSoundingsEnd.World
                         1.4f,
                         false,
                         4.8f);
+
+                case CaughtSpecimenArchetype.Junk:
+                    return new CaughtSpecimenProfile(
+                        CaughtSpecimenArchetype.Junk,
+                        new Vector3(0.28f, 0.22f, 0.34f),
+                        new Color(0.30f, 0.24f, 0.21f), // Salt-rusted scrap iron
+                        new Color(0.50f, 0.30f, 0.22f), // Oxidized rust edge
+                        0.8f,
+                        false,
+                        2.8f);
 
                 default:
                     return GetProfile(CaughtSpecimenArchetype.Cod);

@@ -106,7 +106,11 @@ namespace WhereTheSoundingsEnd.World
             activeIsAberrant = isAberrant;
             activeIsLegal = isLegal;
 
-            string artPath = GameArtCatalog.ResolveItemOrCatchPath(itemId);
+            string artPath = GameArtCatalog.ResolveGearOrJunkPath(itemId);
+            if (string.IsNullOrEmpty(artPath))
+                artPath = GameArtCatalog.ResolveItemOrCatchPath(itemId);
+            if (string.IsNullOrEmpty(artPath))
+                artPath = GameArtCatalog.ResolveGearOrJunkPath(displayName);
             if (string.IsNullOrEmpty(artPath))
                 artPath = GameArtCatalog.ResolveItemOrCatchPath(displayName);
             activeArtwork = !string.IsNullOrEmpty(artPath) ? GameArtCatalog.LoadTexture(artPath) : null;
@@ -237,6 +241,13 @@ namespace WhereTheSoundingsEnd.World
                     break;
                 case CaughtSpecimenArchetype.Kelp:
                     BuildKelpGeometry(root.transform, profile, bodyMat, accentMat);
+                    break;
+                case CaughtSpecimenArchetype.Junk:
+                    AddPart(root.transform, "ScrapBody", PrimitiveType.Cube,
+                        Vector3.zero, new Vector3(12f, 18f, -8f), profile.BodyScale, bodyMat);
+                    AddPart(root.transform, "RustBand", PrimitiveType.Cube,
+                        new Vector3(0f, 0.04f, 0f), new Vector3(12f, 18f, -8f),
+                        new Vector3(profile.BodyScale.x * 1.06f, profile.BodyScale.y * 0.25f, profile.BodyScale.z * 1.06f), accentMat);
                     break;
                 default:
                     BuildFishGeometry(root.transform, profile, bodyMat, accentMat, eyeMat);

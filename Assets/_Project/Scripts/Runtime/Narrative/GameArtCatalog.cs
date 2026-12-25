@@ -171,9 +171,52 @@ namespace WhereTheSoundingsEnd.Narrative
             return null;
         }
 
+        public static string ResolveGearOrJunkPath(string idOrName)
+        {
+            if (string.IsNullOrWhiteSpace(idOrName)) return null;
+            string key = idOrName.Trim().ToLowerInvariant();
+
+            // Junk & debris
+            if (key.Contains("tin") || key.Contains("can")) return "Art/gear/junk_tin_can";
+            if (key.Contains("boot")) return "Art/gear/junk_boot";
+            if (key.Contains("chain")) return "Art/gear/junk_chain";
+            if (key.Contains("tangled") || key.Contains("ghost_net") || key.Contains("jnk-net")) return "Art/gear/junk_tangled_net";
+            if (key.Contains("crate") || key.Contains("box")) return "Art/gear/junk_crate";
+            if (key.Contains("drum") || key.Contains("barrel")) return "Art/gear/junk_oil_drum";
+
+            // Bait upgrades
+            if (key.Contains("bait-fish") || key.Contains("small-fish") || key.Contains("small_fish") || key.Contains("cut herring"))
+                return "Art/gear/bait_small_fish";
+            if (key.Contains("bait-shellfish") || key.Contains("crushed shellfish"))
+                return "Art/gear/bait_shellfish";
+            if (key.Contains("lure") || key.Contains("spoon"))
+                return "Art/gear/bait_lure";
+
+            // Rods & nets
+            if (key.Contains("carbon-rod") || key.Contains("carbon_rod") || key.Contains("carbon rod"))
+                return "Art/gear/rod_carbon";
+            if (key.Contains("deepwater-rod") || key.Contains("deepwater_rod") || key.Contains("deepwater rod"))
+                return "Art/gear/rod_deepwater";
+            if (key.Contains("trawl"))
+                return "Art/gear/net_trawl";
+            if (key.Contains("drift") && key.Contains("net"))
+                return "Art/gear/net_drift";
+
+            // Boat upgrades
+            if (key.Contains("engine")) return "Art/gear/upgrade_engine";
+            if (key.Contains("hull_plate") || key.Contains("hull-plate") || key.Contains("plating") || key.Contains("upg-hull"))
+                return "Art/gear/upgrade_hull_plate";
+            if (key.Contains("fuel_tank") || key.Contains("diesel tank") || key.Contains("upg-fuel"))
+                return "Art/gear/upgrade_fuel_tank";
+            if (key.Contains("prop") || key.Contains("blade")) return "Art/gear/upgrade_propeller";
+            if (key.Contains("winch") || key.Contains("a-frame") || key.Contains("aframe")) return "Art/gear/upgrade_winch";
+
+            return null;
+        }
+
         public static int CountKnownCatalogEntries()
         {
-            return 3 + 8 + 6 + 8 + 8 + 8 + 6 + 8;
+            return 3 + 8 + 6 + 8 + 8 + 8 + 6 + 8 + 18;
         }
     }
 }

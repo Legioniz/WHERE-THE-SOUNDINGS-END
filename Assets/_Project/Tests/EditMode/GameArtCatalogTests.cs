@@ -19,7 +19,7 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.TitleBackdropPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.ChartBackgroundPath)), Is.True);
             Assert.That(File.Exists(ResourceToDiskPath(GameArtCatalog.WorkboatCardPath)), Is.True);
-            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(55));
+            Assert.That(GameArtCatalog.CountKnownCatalogEntries(), Is.EqualTo(73));
         }
 
         [Test]
