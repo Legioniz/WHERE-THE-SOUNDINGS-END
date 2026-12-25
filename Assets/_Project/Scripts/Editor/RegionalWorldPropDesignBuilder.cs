@@ -95,6 +95,103 @@ namespace WhereTheSoundingsEnd.Editor
             return root;
         }
 
+        public static Transform BuildPierModule(
+            Transform parent,
+            string name,
+            Vector3 localPosition,
+            Material timber,
+            Material rust,
+            Material rope)
+        {
+            Transform root = CreateRoot(parent, name ?? "Timber_Pier_Module", localPosition);
+            // Major deck & support bents
+            Part(PrimitiveType.Cube, root, "Deck_Main", new Vector3(0f, 0.8f, 0f), new Vector3(4.6f, 0.28f, 8.0f), Quaternion.identity, timber);
+            Part(PrimitiveType.Cube, root, "Edge_Curb_West", new Vector3(-2.15f, 0.98f, 0f), new Vector3(0.28f, 0.16f, 8.0f), Quaternion.identity, timber);
+            Part(PrimitiveType.Cube, root, "Edge_Curb_East", new Vector3(2.15f, 0.98f, 0f), new Vector3(0.28f, 0.16f, 8.0f), Quaternion.identity, timber);
+            for (int z = -1; z <= 1; z++)
+            {
+                float zOff = z * 3.1f;
+                Part(PrimitiveType.Cylinder, root, "Piling_West_" + (z + 1), new Vector3(-2.0f, 0.0f, zOff), new Vector3(0.32f, 1.35f, 0.32f), Quaternion.identity, timber);
+                Part(PrimitiveType.Cylinder, root, "Piling_East_" + (z + 1), new Vector3(2.0f, 0.0f, zOff), new Vector3(0.32f, 1.35f, 0.32f), Quaternion.identity, timber);
+                Part(PrimitiveType.Cube, root, "Cross_Beam_" + (z + 1), new Vector3(0f, 0.45f, zOff), new Vector3(4.4f, 0.22f, 0.26f), Quaternion.identity, timber);
+            }
+            // Mooring cleats & bumper rope
+            Part(PrimitiveType.Cube, root, "Cleat_West", new Vector3(-2.05f, 1.12f, 2.2f), new Vector3(0.22f, 0.12f, 0.56f), Quaternion.identity, rust);
+            Part(PrimitiveType.Cube, root, "Cleat_East", new Vector3(2.05f, 1.12f, -2.2f), new Vector3(0.22f, 0.12f, 0.56f), Quaternion.identity, rust);
+            Part(PrimitiveType.Cylinder, root, "Fender_Rope_West", new Vector3(-2.35f, 0.42f, 0f), new Vector3(0.14f, 2.8f, 0.14f), Quaternion.Euler(90f, 0f, 0f), rope);
+            return root;
+        }
+
+        public static Transform BuildMarketStall(
+            Transform parent,
+            string name,
+            Vector3 localPosition,
+            Material timber,
+            Material canvas,
+            Material rust)
+        {
+            Transform root = CreateRoot(parent, name ?? "Dockside_Market_Stall", localPosition);
+            // Medium service structure
+            Part(PrimitiveType.Cube, root, "Counter_Base", new Vector3(0f, 0.45f, 0f), new Vector3(3.4f, 0.9f, 1.2f), Quaternion.identity, timber);
+            Part(PrimitiveType.Cube, root, "Counter_Top", new Vector3(0f, 0.94f, 0f), new Vector3(3.6f, 0.10f, 1.36f), Quaternion.identity, timber);
+            Part(PrimitiveType.Cylinder, root, "Post_Left", new Vector3(-1.55f, 1.55f, 0.45f), new Vector3(0.14f, 1.1f, 0.14f), Quaternion.identity, timber);
+            Part(PrimitiveType.Cylinder, root, "Post_Right", new Vector3(1.55f, 1.55f, 0.45f), new Vector3(0.14f, 1.1f, 0.14f), Quaternion.identity, timber);
+            Part(PrimitiveType.Cube, root, "Canopy_Tarp", new Vector3(0f, 2.25f, 0.1f), new Vector3(3.75f, 0.10f, 1.85f), Quaternion.Euler(12f, 0f, 0f), canvas);
+            Part(PrimitiveType.Cylinder, root, "Hanging_Scale_Pan", new Vector3(0.95f, 1.22f, -0.25f), new Vector3(0.42f, 0.06f, 0.42f), Quaternion.identity, rust);
+            return root;
+        }
+
+        public static Transform BuildNavigationBuoy(
+            Transform parent,
+            string name,
+            Vector3 localPosition,
+            Material rust,
+            Material glassGlow)
+        {
+            Transform root = CreateRoot(parent, name ?? "Navigation_Buoy", localPosition);
+            Part(PrimitiveType.Cylinder, root, "Buoy_Float_Body", new Vector3(0f, 0.28f, 0f), new Vector3(1.5f, 0.42f, 1.5f), Quaternion.identity, rust);
+            Part(PrimitiveType.Cylinder, root, "Buoy_Collar", new Vector3(0f, 0.72f, 0f), new Vector3(1.1f, 0.12f, 1.1f), Quaternion.identity, rust);
+            Part(PrimitiveType.Cube, root, "Tower_Leg_A", new Vector3(-0.28f, 1.35f, 0f), new Vector3(0.10f, 1.35f, 0.10f), Quaternion.Euler(0f, 0f, -10f), rust);
+            Part(PrimitiveType.Cube, root, "Tower_Leg_B", new Vector3(0.28f, 1.35f, 0f), new Vector3(0.10f, 1.35f, 0.10f), Quaternion.Euler(0f, 0f, 10f), rust);
+            Part(PrimitiveType.Sphere, root, "Beacon_Lens", new Vector3(0f, 2.1f, 0f), new Vector3(0.32f, 0.36f, 0.32f), Quaternion.identity, glassGlow);
+            return root;
+        }
+
+        public static Transform BuildCrateAndBarrelCluster(
+            Transform parent,
+            string name,
+            Vector3 localPosition,
+            Material timber,
+            Material rust,
+            Material rope)
+        {
+            Transform root = CreateRoot(parent, name ?? "Crate_And_Barrel_Cluster", localPosition);
+            // Minor working-yard clutter
+            Part(PrimitiveType.Cube, root, "Fish_Crate_A", new Vector3(-0.55f, 0.28f, 0.15f), new Vector3(0.88f, 0.56f, 0.58f), Quaternion.Euler(0f, 14f, 0f), timber);
+            Part(PrimitiveType.Cube, root, "Fish_Crate_B", new Vector3(-0.48f, 0.78f, 0.10f), new Vector3(0.76f, 0.44f, 0.50f), Quaternion.Euler(0f, -18f, 0f), timber);
+            Part(PrimitiveType.Cylinder, root, "Stave_Barrel_A", new Vector3(0.52f, 0.46f, -0.18f), new Vector3(0.58f, 0.46f, 0.58f), Quaternion.identity, timber);
+            Part(PrimitiveType.Cylinder, root, "Barrel_Hoop_Top", new Vector3(0.52f, 0.72f, -0.18f), new Vector3(0.61f, 0.04f, 0.61f), Quaternion.identity, rust);
+            Part(PrimitiveType.Cylinder, root, "Barrel_Hoop_Low", new Vector3(0.52f, 0.20f, -0.18f), new Vector3(0.61f, 0.04f, 0.61f), Quaternion.identity, rust);
+            Part(PrimitiveType.Cylinder, root, "Rope_Coil_Minor", new Vector3(0.18f, 0.08f, 0.58f), new Vector3(0.52f, 0.08f, 0.52f), Quaternion.identity, rope);
+            return root;
+        }
+
+        public static Transform BuildMooringFloatLineCluster(
+            Transform parent,
+            string name,
+            Vector3 localPosition,
+            Material rope,
+            Material glassGlow,
+            Material rust)
+        {
+            Transform root = CreateRoot(parent, name ?? "Mooring_Float_Line", localPosition);
+            Part(PrimitiveType.Cylinder, root, "Anchor_Line", new Vector3(0f, 0.05f, 0f), new Vector3(0.06f, 1.8f, 0.06f), Quaternion.Euler(0f, 18f, 90f), rope);
+            Part(PrimitiveType.Sphere, root, "Glass_Float_A", new Vector3(-0.75f, 0.14f, -0.12f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, glassGlow);
+            Part(PrimitiveType.Sphere, root, "Glass_Float_B", new Vector3(0.05f, 0.14f, 0.08f), new Vector3(0.24f, 0.24f, 0.24f), Quaternion.identity, glassGlow);
+            Part(PrimitiveType.Cylinder, root, "Iron_Shackle", new Vector3(1.15f, 0.09f, 0.22f), new Vector3(0.18f, 0.06f, 0.18f), Quaternion.Euler(0f, 0f, 90f), rust);
+            return root;
+        }
+
         public static Transform BuildArtifactPropAssembly(
             Transform parent,
             HistoricalArtifactType type,
