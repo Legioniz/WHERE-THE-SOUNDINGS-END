@@ -862,6 +862,7 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
             coordinator.AddComponent<WhereTheSoundingsEnd.Narrative.ReadyToPlayHudOverlay>();
             coordinator.AddComponent<WhereTheSoundingsEnd.Narrative.NewPlayerGuideOverlay>();
             coordinator.AddComponent<WhereTheSoundingsEnd.Narrative.QuestLogOverlay>();
+            coordinator.AddComponent<WhereTheSoundingsEnd.Economy.BountyAndBatchOrderBoard>();
             return coordinator.AddComponent<YarnDialogueSaveParticipant>();
         }
 

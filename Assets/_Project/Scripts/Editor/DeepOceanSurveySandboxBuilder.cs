@@ -133,6 +133,7 @@ namespace WhereTheSoundingsEnd.Editor
             world.AddComponent<WhereTheSoundingsEnd.Narrative.ReadyToPlayHudOverlay>();
             world.AddComponent<WhereTheSoundingsEnd.Narrative.NewPlayerGuideOverlay>();
             world.AddComponent<WhereTheSoundingsEnd.Narrative.QuestLogOverlay>();
+            world.AddComponent<WhereTheSoundingsEnd.Economy.BountyAndBatchOrderBoard>();
             AcousticWorldListener acoustic = world.AddComponent<AcousticWorldListener>();
             acoustic.Configure(seaState);
             world.AddComponent<FishermanAtmosphereDirector>();
