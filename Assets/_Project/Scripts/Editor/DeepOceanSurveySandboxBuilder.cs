@@ -134,6 +134,7 @@ namespace WhereTheSoundingsEnd.Editor
             world.AddComponent<WhereTheSoundingsEnd.Narrative.NewPlayerGuideOverlay>();
             world.AddComponent<WhereTheSoundingsEnd.Narrative.QuestLogOverlay>();
             world.AddComponent<WhereTheSoundingsEnd.Economy.BountyAndBatchOrderBoard>();
+            world.AddComponent<WhereTheSoundingsEnd.Narrative.BestiaryCatalogOverlay>();
             world.AddComponent<WhereTheSoundingsEnd.Economy.CatchFreshnessMonitor>();
             world.AddComponent<WhereTheSoundingsEnd.World.FoghornController>();
             world.AddComponent<WhereTheSoundingsEnd.World.PhantomRadioController>();
