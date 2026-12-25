@@ -47,6 +47,7 @@ namespace WhereTheSoundingsEnd.Editor
             ConfigurePlayerSettings();
             EnsureAddressablesSettings();
             AddressableRuntimeContentBuilder.EnsureRuntimePrefabs();
+            GeneratedMaritimeAssetsCreator.GenerateAll();
 
             InputActionAsset controls = LoadControls();
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) == null)
@@ -101,6 +102,7 @@ namespace WhereTheSoundingsEnd.Editor
             EnsureProjectFolders();
             EnsureAddressablesSettings();
             AddressableRuntimeContentBuilder.EnsureRuntimePrefabs();
+            GeneratedMaritimeAssetsCreator.GenerateAll();
             InputActionAsset controls = LoadControls();
             GreyhavenEnvironmentBuilder.Build(controls, ScenePath);
             RegisterBuildScene();
