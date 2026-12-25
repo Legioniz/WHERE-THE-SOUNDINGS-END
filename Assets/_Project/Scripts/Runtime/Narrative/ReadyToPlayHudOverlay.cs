@@ -28,6 +28,8 @@ namespace WhereTheSoundingsEnd.Narrative
         private SeaStateDirector seaState;
         private MaritimeEventDirector eventDirector;
         private SpatialCargoHold cargoHold;
+        private ExpeditionEconomyTelemetry economyTelemetry;
+        private FishingSystemDirector fishingSystem;
 
         private GUIStyle cachedTitleStyle;
         private GUIStyle cachedBodyStyle;
@@ -48,6 +50,8 @@ namespace WhereTheSoundingsEnd.Narrative
             seaState = FindFirstObjectByType<SeaStateDirector>();
             eventDirector = FindFirstObjectByType<MaritimeEventDirector>();
             cargoHold = FindFirstObjectByType<SpatialCargoHold>();
+            economyTelemetry = FindFirstObjectByType<ExpeditionEconomyTelemetry>();
+            fishingSystem = FindFirstObjectByType<FishingSystemDirector>();
             ApplySettings();
         }
 
@@ -114,24 +118,65 @@ namespace WhereTheSoundingsEnd.Narrative
             }
 
             // Adaptive pressure badge under top-center panic bar
-            if (intelligence != null && !settingsOpen)
+            if ((intelligence != null || eventDirector != null) && !settingsOpen)
             {
                 Color prev = cachedBadgeStyle.normal.textColor;
+                float harshness = eventDirector != null ? eventDirector.CurrentHarshness : 0f;
                 cachedBadgeStyle.normal.textColor =
-                    intelligence.CurrentPacing.PressureBand == PlayerPressureBand.Critical ? GameColorSystem.UiCritical :
-                    intelligence.CurrentPacing.PressureBand == PlayerPressureBand.Strained ? GameColorSystem.UiWarning :
+                    (intelligence != null && intelligence.CurrentPacing.PressureBand == PlayerPressureBand.Critical) ? GameColorSystem.UiCritical :
+                    (intelligence != null && intelligence.CurrentPacing.PressureBand == PlayerPressureBand.Strained) ? GameColorSystem.UiWarning :
                     GameColorSystem.UiTextMuted;
+
+                string badgeText = intelligence != null
+                    ? PlayerSettingsAndHudPolicy.FormatPacingBadge(intelligence.CurrentPacing)
+                    : string.Empty;
+                if (eventDirector != null)
+                {
+                    float lead = WorldEscalationPolicy.CalculateWarningLeadTimeSeconds(harshness);
+                    string seaLine = WorldEscalationPolicy.GetTensionBandLabel(harshness) + "  ·  " +
+                                     WorldEscalationPolicy.FormatWarningWindow(lead);
+                    badgeText = string.IsNullOrEmpty(badgeText) ? seaLine : badgeText + "  ·  " + seaLine;
+                }
+
                 GUI.Label(
-                    new Rect(Screen.width * 0.5f - 220f, 66f, 440f, 18f),
-                    PlayerSettingsAndHudPolicy.FormatPacingBadge(intelligence.CurrentPacing),
+                    new Rect(Screen.width * 0.5f - 280f, 66f, 560f, 18f),
+                    badgeText,
                     cachedBadgeStyle);
                 cachedBadgeStyle.normal.textColor = prev;
             }
 
+            // Diegetic fishing tension bar when fighting a catch
+            if (fishingSystem != null && !settingsOpen &&
+                (fishingSystem.Phase == FishingEncounterPhase.HookWindow || fishingSystem.Phase == FishingEncounterPhase.Fighting))
+            {
+                float barW = 240f;
+                float barH = 10f;
+                float barX = Screen.width * 0.5f - barW * 0.5f;
+                float barY = Screen.height - 52f;
+                float ratio = fishingSystem.NormalizedTensionRatio;
+                float urgency = fishingSystem.TensionUrgency;
+
+                Color prevBg = GUI.color;
+                GUI.color = new Color(0.08f, 0.11f, 0.12f, 0.85f);
+                GUI.DrawTexture(new Rect(barX - 1f, barY - 1f, barW + 2f, barH + 2f), Texture2D.whiteTexture);
+                GUI.color = urgency >= 0.7f
+                    ? GameColorSystem.UiCritical
+                    : urgency >= 0.35f
+                        ? GameColorSystem.UiWarning
+                        : GameColorSystem.UiTextPrimary;
+                GUI.DrawTexture(new Rect(barX, barY, barW * Mathf.Clamp01(ratio), barH), Texture2D.whiteTexture);
+                GUI.color = prevBg;
+
+                string label = fishingSystem.Phase == FishingEncounterPhase.HookWindow
+                    ? "SET HOOK"
+                    : urgency >= 0.7f ? "LINE STRAINING" : "PLAYING LINE";
+                GUI.Label(new Rect(barX, barY - 18f, barW, 16f), label, cachedControlsStyle);
+            }
+
             if (!settingsOpen) return;
 
-            float w = 360f;
-            float h = 330f;
+            float w = 390f;
+            float h = 410f;
             float x = Screen.width * 0.5f - w * 0.5f;
             float y = Screen.height * 0.5f - h * 0.5f;
 
@@ -195,16 +240,31 @@ namespace WhereTheSoundingsEnd.Narrative
                 ApplySettings();
             }
 
-            // Live expedition readiness summary
+            // Live expedition readiness, risk score, outer-waters check, and last-trip margin warning
+            float hullN = vesselCondition != null ? vesselCondition.HullIntegrity / 100f : 1f;
+            float engineN = vesselCondition != null ? vesselCondition.EngineCondition / 100f : 1f;
+            float fuelN = fuelController != null ? fuelController.FuelRatio : 1f;
+            int baitCount = cargoHold != null ? cargoHold.GetAvailableQuantity("SUP-BAIT-WORM") : 1;
+            bool isNight = seaState != null && seaState.IsNight;
+            float currentHarshness = eventDirector != null ? eventDirector.CurrentHarshness : 0f;
+
             ExpeditionReadinessReport readiness = ExpeditionReadinessPolicy.Evaluate(
-                vesselCondition != null ? vesselCondition.HullIntegrity / 100f : 1f,
-                vesselCondition != null ? vesselCondition.EngineCondition / 100f : 1f,
-                fuelController != null ? fuelController.FuelRatio : 1f,
-                cargoHold != null ? cargoHold.GetAvailableQuantity("SUP-BAIT-WORM") : 1,
-                false,
-                seaState != null && seaState.IsNight,
-                eventDirector != null ? eventDirector.CurrentHarshness : 0f);
-            GUI.Label(new Rect(x + 18f, y + 244f, w - 36f, 44f), readiness.SummaryLine, cachedBodyStyle);
+                hullN, engineN, fuelN, baitCount, false, isNight, currentHarshness);
+            int riskScore = ExpeditionReadinessPolicy.CalculateRiskScore(
+                hullN, engineN, fuelN, baitCount, false, isNight, currentHarshness);
+            bool outerSafe = ExpeditionReadinessPolicy.CanSafelyAttemptOuterWaters(
+                hullN, engineN, fuelN, isNight, currentHarshness);
+
+            string readinessText = ExpeditionReadinessPolicy.BuildRiskBreakdown(readiness) +
+                "\nRisk: " + riskScore + "/100  ·  Outer waters: " + (outerSafe ? "CLEARED" : "HOLD");
+            if (economyTelemetry != null)
+            {
+                string marginWarning = economyTelemetry.BuildMarginWarning();
+                if (!string.IsNullOrEmpty(marginWarning))
+                    readinessText += "\n" + marginWarning;
+            }
+
+            GUI.Label(new Rect(x + 18f, y + 244f, w - 36f, 118f), readinessText, cachedBodyStyle);
 
             Texture2D boatCard = GameArtCatalog.LoadWorkboatCard();
             if (boatCard != null)
@@ -212,7 +272,7 @@ namespace WhereTheSoundingsEnd.Narrative
                 GUI.DrawTexture(new Rect(x + w - 96f, y + 10f, 78f, 34f), boatCard, ScaleMode.ScaleAndCrop);
             }
 
-            if (GUI.Button(new Rect(x + 18f, y + 292f, w - 36f, 26f), "Close  [F2]"))
+            if (GUI.Button(new Rect(x + 18f, y + 372f, w - 36f, 26f), "Close  [F2]"))
                 settingsOpen = false;
         }
     }

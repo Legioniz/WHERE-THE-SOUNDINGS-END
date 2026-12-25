@@ -559,9 +559,25 @@ namespace WhereTheSoundingsEnd.Narrative
             _chartRegionLabel.text = chartController.HasCurrentChart
                 ? RegionalChartController.GetDisplayName(chartController.CurrentRegionId).ToUpperInvariant()
                 : "NO CHART ON FILE";
-            _chartStatusLabel.text = chartController.HasCurrentChart
-                ? "Only waters physically visited are recorded. Unknown regions are omitted. No compass, bearings or unverified positions are supplied."
-                : "NO CHART ON FILE. This water remains unrecorded.";
+            if (chartController.HasCurrentChart)
+            {
+                RegionalHistoryAndPlotCatalog.RegionOverview overview;
+                string statusText = RegionalHistoryAndPlotCatalog.GetRegionOverview(chartController.CurrentRegionId, out overview)
+                    ? overview.Summary
+                    : "Only waters physically visited are recorded. Unknown regions are omitted.";
+
+                GreyhavenQuestController quest = FindFirstObjectByType<GreyhavenQuestController>();
+                if (quest != null)
+                {
+                    statusText += "\n\nACT I  ·  " + GreyhavenQuestPolicy.GetStageTitle(quest.CurrentStage).ToUpperInvariant() +
+                                  "\n" + GreyhavenQuestPolicy.GetNextStepGuidance(quest.CurrentStage);
+                }
+                _chartStatusLabel.text = statusText;
+            }
+            else
+            {
+                _chartStatusLabel.text = "NO CHART ON FILE. This water remains unrecorded.";
+            }
 
             if (!chartController.HasCurrentChart)
             {
@@ -1187,8 +1203,9 @@ namespace WhereTheSoundingsEnd.Narrative
 
             int totalItems = fishingSystem != null ? fishingSystem.DiscoveredFieldItemIds.Count : records.Count;
             int totalFindings = soundingRig != null ? soundingRig.DiscoveredSiteIds.Count : findings.Count;
-            _journalCountLabel.text = records.Count + " ITEM RECORDS  /  " + findings.Count +
-                " FINDINGS  /  " + unread + " UNREAD  /  " + (totalItems + totalFindings) + " TOTAL";
+            int totalCatalog = totalItems + totalFindings;
+            string archiveSummary = FieldJournalPolicy.BuildArchiveSummary(records.Count + findings.Count, totalCatalog, unread);
+            _journalCountLabel.text = archiveSummary.ToUpperInvariant();
 
             if (records.Count == 0 && findings.Count == 0)
             {
