@@ -217,3 +217,16 @@ The Greyhaven quest controller had no assigned DialogueRunner in the generated s
 
 
 **Additional AUD-16 correction:** Voyage Rank was also reading raw quest progress, which meant the full 4/4 clue count could award completion XP before the Harbourmaster's comparison. QuestLogOverlay now exposes the authoritative completion check and MajorUpdateCoordinator uses it for rank XP. The Act I summary, Act II prerequisite and Voyage Rank therefore share the same recorded-completion rule.
+
+
+## 10. 2026-12-27 — Regional side-quest cargo eligibility
+
+### AUD-17 | P1 | Side-quest progress accepted cargo from the wrong region or class
+
+The cargo polling coordinator previously awarded Mara's Greyhaven coastal quota for any legal non-aberrant catch regardless of landing region; it also awarded Inez's Shallows bait/net task only for kelp and failed to count the explicitly described coastal catch. Aberrant specimen credit was not restricted to the Outer Shoals, and the Hollow Trench ledger used a species maximum-depth field without checking the catch's source region or deep-water habitat.
+
+**Source correction:** a dedicated provenance policy now gates Mara's ordinary coastal seafood to legal, non-aberrant fish/shellfish/cephalopods landed in Greyhaven; Inez receives credit for legal, non-aberrant nearshore seafood or kelp landed in The Shallows; the Doctor's aberrant specimen objective requires aberrant seafood from the Outer Shoals; and Mara's deep ledger requires legal non-aberrant fish from the Hollow Trench with DeepWater habitat and an authored maximum depth of at least 120 m.
+
+**Regression coverage:** Edit Mode policy tests reject wrong-region, illegal, aberrant, non-seafood, non-deep-water, and non-finite depth inputs. Static validation requires the policy calls and their regression tests.
+
+**Remaining limitation:** the current cargo provenance stores source region, technique, legality and catch weight, but not the actual cast/landing depth. The Hollow Trench objective therefore combines region and authored species depth/habitat as a conservative eligibility proxy; it does not yet verify the exact depth at which an individual specimen was caught.
