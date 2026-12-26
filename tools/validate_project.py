@@ -1004,7 +1004,7 @@ def main() -> int:
 
         quest_log_source = (ROOT / "Assets/_Project/Scripts/Runtime/Narrative/QuestLogOverlay.cs").read_text(encoding="utf-8")
         if ("QuestStatus.ReadyToCompare" not in quest_log_source or
-                "greyhavenQuest.ComparisonRecorded" not in quest_log_source or
+                "quest.ComparisonRecorded" not in quest_log_source or
                 "public bool IsQuestCompleted(string questId)" not in quest_log_source):
             failures.append("Quest Log must expose authoritative completion separately from objective count.")
         update_coordinator_source = (ROOT / "Assets/_Project/Scripts/Runtime/Core/MajorUpdateCoordinator.cs").read_text(encoding="utf-8")
