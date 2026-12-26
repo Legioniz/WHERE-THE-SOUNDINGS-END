@@ -1,3 +1,5 @@
+title: Greyhaven_DialogueSetup
+---
 <<declare $npc_relationship = 50>>
 <<declare $npc_can_talk = true>>
 <<declare $npc_can_trade = true>>
@@ -18,6 +20,8 @@
 <<declare $gh_clue_cold_catch = false>>
 <<declare $gh_clue_hull_marks = false>>
 <<declare $gh_clue_net_return = false>>
+===
+
 
 title: Greyhaven_Harbourmaster
 ---
@@ -180,7 +184,6 @@ Harbourmaster: No. I have heard enough about the way you conduct yourself. The o
     <<else>>
         Harbourmaster: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_harbourmaster = true>>
 <<endif>>
 ===
@@ -338,7 +341,6 @@ Mara Venn: Not today. I won't weigh a thing for someone I cannot trust.
     <<else>>
         Mara Venn: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_mara = true>>
 <<endif>>
 ===
@@ -468,7 +470,6 @@ Tomas Vale: Take the boat elsewhere. I won't put my tools near it, and I won't d
     <<else>>
         Tomas Vale: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_tomas = true>>
 <<endif>>
 ===
@@ -614,7 +615,6 @@ Inez Sarmiento: I have no work for you. Please leave my tools alone.
     <<else>>
         Inez Sarmiento: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_inez = true>>
 <<endif>>
 ===
