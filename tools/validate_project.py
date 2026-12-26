@@ -1011,6 +1011,31 @@ def main() -> int:
         if "questLog.IsQuestCompleted(q.QuestId)" not in update_coordinator_source:
             failures.append("Voyage Rank must count recorded quest completion, not raw objective totals.")
 
+        quest_cargo_policy = (ROOT / "Assets/_Project/Scripts/Runtime/Narrative/QuestCargoProgressPolicy.cs").read_text(encoding="utf-8")
+        for required_method in (
+            "ShouldCountMaraFreshHaul", "ShouldCountInezBaitAndNet",
+            "ShouldCountDoctorColdSpecimen", "ShouldCountDeepCatchLedger",
+        ):
+            if required_method not in quest_cargo_policy:
+                failures.append(f"Regional quest cargo policy is missing: {required_method}")
+        for required_call in (
+            "QuestCargoProgressPolicy.ShouldCountMaraFreshHaul(",
+            "QuestCargoProgressPolicy.ShouldCountInezBaitAndNet(",
+            "QuestCargoProgressPolicy.ShouldCountDoctorColdSpecimen(",
+            "QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(",
+        ):
+            if required_call not in update_coordinator_source:
+                failures.append(f"MajorUpdateCoordinator is missing regional side-quest eligibility: {required_call}")
+        quest_cargo_tests = (ROOT / "Assets/_Project/Tests/EditMode/QuestCargoProgressPolicyTests.cs").read_text(encoding="utf-8")
+        for required_test in (
+            "MaraFreshHaul_RequiresLegalOrdinaryCoastalCatchFromGreyhaven",
+            "InezBaitAndNet_CountsLegalCoastalCatchOrKelpOnlyInTheShallows",
+            "DoctorSpecimen_RequiresAberrantSeafoodFromOuterShoals",
+            "DeepCatchLedger_RequiresLegalDeepwaterFishInHollowTrench",
+        ):
+            if required_test not in quest_cargo_tests:
+                failures.append(f"Regional side-quest regression test is missing: {required_test}")
+
         quest_tests = (ROOT / "Assets/_Project/Tests/EditMode/GreyhavenQuestControllerTests.cs").read_text(encoding="utf-8")
         if "BuildSnapshot_ReadyToCompareWaitsForHarbourmasterComparison" not in quest_tests:
             failures.append("Greyhaven quest tests must cover the ReadyToCompare versus Recorded save states.")
