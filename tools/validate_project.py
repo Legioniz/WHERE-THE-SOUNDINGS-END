@@ -1003,8 +1003,13 @@ def main() -> int:
             failures.append("GreyhavenEnvironmentBuilder must wire the active DialogueRunner into GreyhavenQuestController.")
 
         quest_log_source = (ROOT / "Assets/_Project/Scripts/Runtime/Narrative/QuestLogOverlay.cs").read_text(encoding="utf-8")
-        if "QuestStatus.ReadyToCompare" not in quest_log_source or "greyhavenQuest.ComparisonRecorded" not in quest_log_source:
-            failures.append("Quest Log must distinguish all-clues-collected from recorded Act I completion.")
+        if ("QuestStatus.ReadyToCompare" not in quest_log_source or
+                "greyhavenQuest.ComparisonRecorded" not in quest_log_source or
+                "public bool IsQuestCompleted(string questId)" not in quest_log_source):
+            failures.append("Quest Log must expose authoritative completion separately from objective count.")
+        update_coordinator_source = (ROOT / "Assets/_Project/Scripts/Runtime/Core/MajorUpdateCoordinator.cs").read_text(encoding="utf-8")
+        if "questLog.IsQuestCompleted(q.QuestId)" not in update_coordinator_source:
+            failures.append("Voyage Rank must count recorded quest completion, not raw objective totals.")
 
         quest_tests = (ROOT / "Assets/_Project/Tests/EditMode/GreyhavenQuestControllerTests.cs").read_text(encoding="utf-8")
         if "BuildSnapshot_ReadyToCompareWaitsForHarbourmasterComparison" not in quest_tests:
