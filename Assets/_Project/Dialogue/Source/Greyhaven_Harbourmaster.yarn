@@ -20,6 +20,7 @@ title: Greyhaven_DialogueSetup
 <<declare $gh_clue_cold_catch = false>>
 <<declare $gh_clue_hull_marks = false>>
 <<declare $gh_clue_net_return = false>>
+<<declare $gh_comparison_recorded = false>>
 ===
 
 
@@ -180,6 +181,7 @@ Harbourmaster: No. I have heard enough about the way you conduct yourself. The o
 -> Compare the records from the quay. <<if $gh_clue_bell_log or $gh_clue_cold_catch or $gh_clue_hull_marks or $gh_clue_net_return>>
     <<if $gh_clue_bell_log and $gh_clue_cold_catch and $gh_clue_hull_marks and $gh_clue_net_return>>
         Harbourmaster: Mara's market notes, Tomas's hull measurements, and Inez's preserved line are not the same kind of evidence. That's precisely why I take them seriously.
+        <<set $gh_comparison_recorded = true>>
     <<else>>
         Harbourmaster: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>

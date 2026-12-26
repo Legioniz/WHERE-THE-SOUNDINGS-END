@@ -160,7 +160,7 @@ namespace WhereTheSoundingsEnd.Core
                 for (int i = 0; i < QuestCatalogAndTrackerPolicy.AllQuests.Length; i++)
                 {
                     QuestDefinition q = QuestCatalogAndTrackerPolicy.AllQuests[i];
-                    if (questLog.GetProgress(q.QuestId) >= q.TargetAmount)
+                    if (questLog.IsQuestCompleted(q.QuestId))
                         completedQuests++;
                 }
             }

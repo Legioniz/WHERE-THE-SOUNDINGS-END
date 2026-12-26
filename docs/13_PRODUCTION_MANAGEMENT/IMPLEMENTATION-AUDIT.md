@@ -201,3 +201,19 @@ The source and regression coverage are not yet Unity-verified. The preflight mus
 - Review the two open Dependabot major-action update PRs; merge only after their workflow checks and pinned-SHA updates are verified.
 
 The PR #31 workflow passed repository safeguards, project integrity and C# syntax parsing. These checks do not compile Unity assemblies, open generated scenes, execute tests, measure performance or build Windows. M0 remains in progress.
+
+
+## 8. 2026-12-27 — Greyhaven Act I quest completion handoff
+
+### AUD-16 | P1 | Investigation could collect all four clues but never complete
+
+The Greyhaven quest controller had no assigned DialogueRunner in the generated scene, so its Yarn-variable synchronization could not read the sounding-job or four clue flags. In addition, the Harbourmaster's all-clues dialogue branch did not set a final comparison flag, and the quest controller's existing comparison-completion method had no caller. The Quest Log also treated four clues as completed even while the controller stage was only ReadyToCompare.
+
+**Source correction:** the generated builder now injects the active DialogueRunner into GreyhavenQuestController; the controller synchronizes the four clue flags and a dedicated comparison flag; only the Harbourmaster's all-four-clues comparison sets that flag; the Quest Log differentiates READY from DONE and keeps Act II locked until the comparison is recorded. The Yarn variable remains inside the existing dialogue save participant, and the quest uses the existing schema-v9 quest DTO. No save-schema migration or stable-ID change was introduced.
+
+**Regression coverage:** Edit Mode source test distinguishes ready-to-compare / active from recorded / completed; repository validation now checks the Yarn flag, Harbourmaster-only completion branch, DialogueRunner wiring and Quest Log status distinction.
+
+**Verification:** source and static checks only until GitHub CI and Unity verification run. Unity Yarn import, semantic compilation, Edit Mode execution, actual dialogue handoff, save/reload and Act II prerequisite behavior remain to be exercised in Unity 6000.3.28f1.
+
+
+**Additional AUD-16 correction:** Voyage Rank was also reading raw quest progress, which meant the full 4/4 clue count could award completion XP before the Harbourmaster's comparison. QuestLogOverlay now exposes the authoritative completion check and MajorUpdateCoordinator uses it for rank XP. The Act I summary, Act II prerequisite and Voyage Rank therefore share the same recorded-completion rule.

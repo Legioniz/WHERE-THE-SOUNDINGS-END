@@ -201,6 +201,11 @@ namespace WhereTheSoundingsEnd.Editor
             SpatialCargoHold cargoHold = player.Find("Player_Boat_Blockout").GetComponent<SpatialCargoHold>();
             DialogueRunner dialogueRunner = BuildDialogueSystem(world.transform, cargoHold, controls);
             dialogueSave.Runner = dialogueRunner;
+            WhereTheSoundingsEnd.Narrative.GreyhavenQuestController questController =
+                world.GetComponent<WhereTheSoundingsEnd.Narrative.GreyhavenQuestController>();
+            if (questController == null)
+                throw new InvalidOperationException("Greyhaven quest controller was not created with the save coordinator.");
+            questController.Configure(dialogueRunner);
             BuildWorldSystems(world.transform, player.Find("Player_Boat_Blockout"), controls, dialogueRunner);
             GreyhavenRuntimeUI runtimeUI = dialogueRunner.GetComponent<GreyhavenRuntimeUI>();
             BuildHarbourmaster(village, wood, concrete, dialogueRunner, runtimeUI, controls);

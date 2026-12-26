@@ -15,6 +15,7 @@ namespace WhereTheSoundingsEnd.Narrative
         Locked,
         Available,
         Active,
+        ReadyToCompare,
         Completed
     }
 
@@ -281,6 +282,7 @@ namespace WhereTheSoundingsEnd.Narrative
             {
                 case QuestStatus.Completed: return "DONE";
                 case QuestStatus.Active: return "ACTIVE";
+                case QuestStatus.ReadyToCompare: return "READY";
                 case QuestStatus.Available: return "OPEN";
                 case QuestStatus.Locked: return "LOCKED";
                 default: return "OPEN";

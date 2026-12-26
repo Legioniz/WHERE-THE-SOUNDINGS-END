@@ -19,11 +19,42 @@ namespace WhereTheSoundingsEnd.Narrative
         private bool soundingJobAccepted;
         private bool comparisonRecorded;
 
-        public GreyhavenQuestStage CurrentStage =>
-            GreyhavenQuestPolicy.EvaluateStage(soundingJobAccepted, completedClueIds.Count, comparisonRecorded);
-        public int CompletedClueCount => completedClueIds.Count;
-        public bool SoundingJobAccepted => soundingJobAccepted;
-        public bool ComparisonRecorded => comparisonRecorded;
+        public GreyhavenQuestStage CurrentStage
+        {
+            get
+            {
+                SyncFromDialogueVariables();
+                return GreyhavenQuestPolicy.EvaluateStage(
+                    soundingJobAccepted, completedClueIds.Count, comparisonRecorded);
+            }
+        }
+
+        public int CompletedClueCount
+        {
+            get
+            {
+                SyncFromDialogueVariables();
+                return completedClueIds.Count;
+            }
+        }
+
+        public bool SoundingJobAccepted
+        {
+            get
+            {
+                SyncFromDialogueVariables();
+                return soundingJobAccepted;
+            }
+        }
+
+        public bool ComparisonRecorded
+        {
+            get
+            {
+                SyncFromDialogueVariables();
+                return comparisonRecorded;
+            }
+        }
 
         public void Configure(DialogueRunner runner)
         {
@@ -45,6 +76,11 @@ namespace WhereTheSoundingsEnd.Narrative
                 if (dialogueRunner.VariableStorage.TryGetValue(objective.YarnFlagName, out flagValue) && flagValue)
                     completedClueIds.Add(objective.ObjectiveId);
             }
+
+            bool comparisonValue;
+            if (dialogueRunner.VariableStorage.TryGetValue("$gh_comparison_recorded", out comparisonValue) &&
+                comparisonValue)
+                MarkComparisonRecorded();
         }
 
         public bool RecordClue(string objectiveId)

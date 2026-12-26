@@ -971,6 +971,16 @@ def main() -> int:
             if yarn_text.count("-> Compare the records from the quay.") != 4:
                 failures.append("Greyhaven Yarn must expose exactly one cross-witness comparison in each resident node.")
 
+            if "<<declare $gh_comparison_recorded = false>>" not in yarn_text:
+                failures.append("Greyhaven Yarn is missing the persistent Act I comparison-completed flag.")
+            harbourmaster_start = yarn_text.index("title: Greyhaven_Harbourmaster")
+            harbourmaster_end = yarn_text.find(chr(10) + "===", harbourmaster_start)
+            harbourmaster_node = yarn_text[harbourmaster_start:] if harbourmaster_end < 0 else yarn_text[harbourmaster_start:harbourmaster_end]
+            if "<<set $gh_comparison_recorded = true>>" not in harbourmaster_node:
+                failures.append("The Harbourmaster's four-clue comparison must record Act I completion.")
+            if "<<set $gh_comparison_recorded = true>>" in yarn_text.replace(harbourmaster_node, "", 1):
+                failures.append("Only the Harbourmaster's final evidence comparison may complete the Greyhaven investigation.")
+
         npc_source = (ROOT / "Assets/_Project/Scripts/Runtime/NPC/NpcAgent.cs").read_text(encoding="utf-8")
         for required_text in (
             "NpcScheduleResolver", "SeaStateDirector", "ISaveParticipant",
@@ -981,6 +991,30 @@ def main() -> int:
                 failures.append(f"NpcAgent is missing expected runtime feature: {required_text}")
 
         npc_builder = (ROOT / "Assets/_Project/Scripts/Editor/GreyhavenEnvironmentBuilder.cs").read_text(encoding="utf-8")
+        quest_controller_source = (ROOT / "Assets/_Project/Scripts/Runtime/Narrative/GreyhavenQuestController.cs").read_text(encoding="utf-8")
+        for required_text in (
+            'TryGetValue("$gh_comparison_recorded", out comparisonValue)',
+            "MarkComparisonRecorded();",
+            "SyncFromDialogueVariables();",
+        ):
+            if required_text not in quest_controller_source:
+                failures.append(f"GreyhavenQuestController is missing dialogue progression synchronization: {required_text}")
+        if "questController.Configure(dialogueRunner);" not in npc_builder:
+            failures.append("GreyhavenEnvironmentBuilder must wire the active DialogueRunner into GreyhavenQuestController.")
+
+        quest_log_source = (ROOT / "Assets/_Project/Scripts/Runtime/Narrative/QuestLogOverlay.cs").read_text(encoding="utf-8")
+        if ("QuestStatus.ReadyToCompare" not in quest_log_source or
+                "quest.ComparisonRecorded" not in quest_log_source or
+                "public bool IsQuestCompleted(string questId)" not in quest_log_source):
+            failures.append("Quest Log must expose authoritative completion separately from objective count.")
+        update_coordinator_source = (ROOT / "Assets/_Project/Scripts/Runtime/Core/MajorUpdateCoordinator.cs").read_text(encoding="utf-8")
+        if "questLog.IsQuestCompleted(q.QuestId)" not in update_coordinator_source:
+            failures.append("Voyage Rank must count recorded quest completion, not raw objective totals.")
+
+        quest_tests = (ROOT / "Assets/_Project/Tests/EditMode/GreyhavenQuestControllerTests.cs").read_text(encoding="utf-8")
+        if "BuildSnapshot_ReadyToCompareWaitsForHarbourmasterComparison" not in quest_tests:
+            failures.append("Greyhaven quest tests must cover the ReadyToCompare versus Recorded save states.")
+
         for resident_id in (
             "greyhaven.harbourmaster", "greyhaven.mara_venn",
             "greyhaven.tomas_vale", "greyhaven.inez_sarmiento",

@@ -642,3 +642,22 @@ Repository validation and C# syntax checks are expected from the pull request wo
 
 ### Verification boundary
 Repository CI can validate source contracts and C# syntax, but it cannot prove Unity scene activation, rendering visibility, asset-release timing or frame-time impact. Unity 6000.3.28f1 compilation, Edit Mode execution, Play Mode execution and Windows Development Build profiling remain required. The cleanup thresholds are conservative initial values, not measured optimal settings; tune them only after profiling representative hardware.
+
+
+## 2026-12-27 — Greyhaven Act I quest completion handoff
+
+### Confirmed issue
+The investigation quest could collect all four resident clues but had no functional final completion path. The generated save coordinator created GreyhavenQuestController, but the generated environment did not assign its active DialogueRunner. Its Yarn-variable synchronization therefore had no storage to read. The final Harbourmaster comparison response also did not write a campaign completion flag, while the Quest Log counted four clues as a completed quest before comparison.
+
+### Implemented in source
+- Wired the generated DialogueRunner into GreyhavenQuestController.
+- Added the persisted Yarn flag $gh_comparison_recorded; only the Harbourmaster's all-four-clues comparison sets it.
+- Synchronized the comparison flag alongside the four resident clue flags and sounding-job acceptance.
+- Corrected Quest Log completion logic: four clues produce READY, while DONE and Act II prerequisite unlock require the Harbourmaster comparison.
+- Added a regression case for the ReadyToCompare versus Recorded save snapshots and static validator guards for the complete dialogue/controller/builder/UI handoff.
+
+### Verification boundary
+The repository validator and C# syntax workflow must pass after PR creation. Unity Yarn import, semantic compilation, Edit Mode execution, the four-clue dialogue sequence, save/reload of the comparison flag, and Act II unlock remain Unity acceptance checks. Save schema remains v9.
+
+
+**Progression integration correction:** MajorUpdateCoordinator now counts quests through QuestLogOverlay.IsQuestCompleted rather than comparing raw objective amount with target. This prevents the four collected clues from awarding completed-quest Voyage Rank XP before the Harbourmaster records the comparison.
