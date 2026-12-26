@@ -47,6 +47,8 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
                 "the_outer_shoals", CargoItemCategory.Fish, false), Is.False);
             Assert.That(QuestCargoProgressPolicy.ShouldCountDoctorColdSpecimen(
                 "the_outer_shoals", CargoItemCategory.Salvage, true), Is.False);
+            Assert.That(QuestCargoProgressPolicy.ShouldCountDoctorColdSpecimen(
+                "the_outer_shoals", CargoItemCategory.Seaweed, true), Is.False);
         }
 
         [Test]
