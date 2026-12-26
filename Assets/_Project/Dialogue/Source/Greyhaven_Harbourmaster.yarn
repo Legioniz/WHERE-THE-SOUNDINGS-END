@@ -1,3 +1,5 @@
+title: Greyhaven_DialogueSetup
+---
 <<declare $npc_relationship = 50>>
 <<declare $npc_can_talk = true>>
 <<declare $npc_can_trade = true>>
@@ -18,6 +20,8 @@
 <<declare $gh_clue_cold_catch = false>>
 <<declare $gh_clue_hull_marks = false>>
 <<declare $gh_clue_net_return = false>>
+===
+
 
 title: Greyhaven_Harbourmaster
 ---
@@ -171,7 +175,6 @@ Harbourmaster: No. I have heard enough about the way you conduct yourself. The o
 -> Ask how Greyhaven's old channel charts changed. <<if $npc_relationship >= 60>>
     Harbourmaster: The older charts disagree around the outer shoal. Sand shifts, storms move markers, and a line that was safe for one season can be a poor guide the next.
     Harbourmaster: That's why I trust a chart as a record, not a promise. You still have to read the water.
-<<endif>>
 
 
 -> Compare the records from the quay. <<if $gh_clue_bell_log or $gh_clue_cold_catch or $gh_clue_hull_marks or $gh_clue_net_return>>
@@ -180,7 +183,6 @@ Harbourmaster: No. I have heard enough about the way you conduct yourself. The o
     <<else>>
         Harbourmaster: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_harbourmaster = true>>
 <<endif>>
 ===
@@ -329,7 +331,6 @@ Mara Venn: Not today. I won't weigh a thing for someone I cannot trust.
 -> Ask what she does with the market after a bad season. <<if $npc_relationship >= 60>>
     Mara Venn: I buy less, waste less, and make sure the smaller crews aren't pushed out by one poor week. A market survives by keeping people able to return.
     Mara Venn: My mother taught me that an empty stall is not always a failed business. Sometimes it means someone is still out working.
-<<endif>>
 
 
 -> Compare the records from the quay. <<if $gh_clue_bell_log or $gh_clue_cold_catch or $gh_clue_hull_marks or $gh_clue_net_return>>
@@ -338,7 +339,6 @@ Mara Venn: Not today. I won't weigh a thing for someone I cannot trust.
     <<else>>
         Mara Venn: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_mara = true>>
 <<endif>>
 ===
@@ -459,7 +459,6 @@ Tomas Vale: Take the boat elsewhere. I won't put my tools near it, and I won't d
 -> Ask why he keeps old radio parts on the workbench. <<if $npc_relationship >= 60>>
     Tomas Vale: I repair receivers when the engines are quiet. Mostly weather bands and harbour traffic. I like knowing which part of a signal is equipment and which part is interference.
     Tomas Vale: A radio can make a poor voice sound convincing. It can also make a perfectly ordinary voice sound like someone calling from the bottom of a well.
-<<endif>>
 
 
 -> Compare the records from the quay. <<if $gh_clue_bell_log or $gh_clue_cold_catch or $gh_clue_hull_marks or $gh_clue_net_return>>
@@ -468,7 +467,6 @@ Tomas Vale: Take the boat elsewhere. I won't put my tools near it, and I won't d
     <<else>>
         Tomas Vale: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_tomas = true>>
 <<endif>>
 ===
@@ -605,7 +603,6 @@ Inez Sarmiento: I have no work for you. Please leave my tools alone.
 -> Ask what she makes when she is not mending nets. <<if $npc_relationship >= 60>>
     Inez Sarmiento: Little woven birds from short pieces of sound line. My mother taught me. They are no use for fishing, which is why I like making them.
     Inez Sarmiento: Not every useful thing has to earn its place by surviving a storm.
-<<endif>>
 
 
 -> Compare the records from the quay. <<if $gh_clue_bell_log or $gh_clue_cold_catch or $gh_clue_hull_marks or $gh_clue_net_return>>
@@ -614,7 +611,6 @@ Inez Sarmiento: I have no work for you. Please leave my tools alone.
     <<else>>
         Inez Sarmiento: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
-<<endif>>
 <<set $gh_met_inez = true>>
 <<endif>>
 ===
