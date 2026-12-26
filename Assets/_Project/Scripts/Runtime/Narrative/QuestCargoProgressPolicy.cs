@@ -41,7 +41,7 @@ namespace WhereTheSoundingsEnd.Narrative
         {
             return IsRegion(regionId, "the_outer_shoals") &&
                    isAberrant &&
-                   IsSeafood(category);
+                   IsCoastalSeafood(category);
         }
 
         public static bool ShouldCountDeepCatchLedger(
