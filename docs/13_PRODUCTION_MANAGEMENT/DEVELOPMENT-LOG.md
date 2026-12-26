@@ -661,3 +661,13 @@ The repository validator and C# syntax workflow must pass after PR creation. Uni
 
 
 **Progression integration correction:** MajorUpdateCoordinator now counts quests through QuestLogOverlay.IsQuestCompleted rather than comparing raw objective amount with target. This prevents the four collected clues from awarding completed-quest Voyage Rank XP before the Harbourmaster records the comparison.
+
+
+## 2026-12-27 — Regional side-quest cargo eligibility
+
+- Corrected regional quest credit so Mara's coastal quota only counts legal ordinary coastal seafood landed in Greyhaven.
+- Restored Inez's missing coastal-catch progression while requiring the catch or kelp to be legal and landed in The Shallows.
+- Restricted the Doctor's aberrant specimen objective to aberrant seafood landed in the Outer Shoals.
+- Restricted Mara's deep-water ledger to legal non-aberrant fish with DeepWater habitat and at least 120 m authored species range landed in the Hollow Trench.
+- Added deterministic Edit Mode policy cases and static repository guards for every regional branch.
+- **Known boundary:** catch depth itself is not yet stored in cargo provenance, so the deep ledger still uses region plus authored habitat/species range rather than the actual cast depth. The night-crossing quest's current trigger still rewards entry into night alone; its route/readiness completion rule remains open for a dedicated gameplay design and test.
