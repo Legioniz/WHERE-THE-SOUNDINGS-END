@@ -214,3 +214,6 @@ The Greyhaven quest controller had no assigned DialogueRunner in the generated s
 **Regression coverage:** Edit Mode source test distinguishes ready-to-compare / active from recorded / completed; repository validation now checks the Yarn flag, Harbourmaster-only completion branch, DialogueRunner wiring and Quest Log status distinction.
 
 **Verification:** source and static checks only until GitHub CI and Unity verification run. Unity Yarn import, semantic compilation, Edit Mode execution, actual dialogue handoff, save/reload and Act II prerequisite behavior remain to be exercised in Unity 6000.3.28f1.
+
+
+**Additional AUD-16 correction:** Voyage Rank was also reading raw quest progress, which meant the full 4/4 clue count could award completion XP before the Harbourmaster's comparison. QuestLogOverlay now exposes the authoritative completion check and MajorUpdateCoordinator uses it for rank XP. The Act I summary, Act II prerequisite and Voyage Rank therefore share the same recorded-completion rule.
