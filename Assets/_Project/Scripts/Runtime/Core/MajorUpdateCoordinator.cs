@@ -101,6 +101,7 @@ namespace WhereTheSoundingsEnd.Core
                 bool isJunk = key.Contains("jnk") || key.Contains("junk") || key.Contains("tin") || key.Contains("boot") || key.Contains("chain") || key.Contains("crate") || key.Contains("drum");
                 bool isKelp = key.Contains("kelp") || key.Contains("seaweed");
                 bool isAberrant = (def != null && def.IsAberrant) || key.Contains("aberrant");
+                string catchRegionId = p.catchRegionId ?? string.Empty;
                 bool isCatch = def != null && (
                     def.Category == CargoItemCategory.Fish ||
                     def.Category == CargoItemCategory.Shellfish ||
@@ -118,16 +119,23 @@ namespace WhereTheSoundingsEnd.Core
                 {
                     if (isJunk)
                         questLog.AdvanceQuestProgress("side.tomas.clear_harbour_junk", 1);
-                    if (isKelp)
+
+                    if (def != null && QuestCargoProgressPolicy.ShouldCountInezBaitAndNet(
+                            catchRegionId, def.Category, p.catchLegal, isAberrant))
                         questLog.AdvanceQuestProgress("side.inez.bait_and_net", 1);
-                    if (isAberrant)
+
+                    if (def != null && QuestCargoProgressPolicy.ShouldCountDoctorColdSpecimen(
+                            catchRegionId, def.Category, isAberrant))
                         questLog.AdvanceQuestProgress("side.doctor.cold_specimen", 1);
-                    if (isCatch && p.catchLegal && !isAberrant)
-                    {
+
+                    if (def != null && QuestCargoProgressPolicy.ShouldCountMaraFreshHaul(
+                            catchRegionId, def.Category, p.catchLegal, isAberrant))
                         questLog.AdvanceQuestProgress("side.mara.fresh_haul", 1);
-                        if (def != null && def.MaximumDepthMetres >= 120f)
-                            questLog.AdvanceQuestProgress("side.mara.deep_catch_ledger", 1);
-                    }
+
+                    if (def != null && QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
+                            catchRegionId, def.Category, def.Habitats, def.MaximumDepthMetres,
+                            p.catchLegal, isAberrant))
+                        questLog.AdvanceQuestProgress("side.mara.deep_catch_ledger", 1);
                 }
             }
         }
