@@ -658,3 +658,6 @@ The investigation quest could collect all four resident clues but had no functio
 
 ### Verification boundary
 The repository validator and C# syntax workflow must pass after PR creation. Unity Yarn import, semantic compilation, Edit Mode execution, the four-clue dialogue sequence, save/reload of the comparison flag, and Act II unlock remain Unity acceptance checks. Save schema remains v9.
+
+
+**Progression integration correction:** MajorUpdateCoordinator now counts quests through QuestLogOverlay.IsQuestCompleted rather than comparing raw objective amount with target. This prevents the four collected clues from awarding completed-quest Voyage Rank XP before the Harbourmaster records the comparison.
