@@ -47,6 +47,13 @@ namespace WhereTheSoundingsEnd.Narrative
             }
         }
 
+        private GreyhavenQuestController ResolveGreyhavenQuest()
+        {
+            if (greyhavenQuest == null)
+                greyhavenQuest = FindFirstObjectByType<GreyhavenQuestController>();
+            return greyhavenQuest;
+        }
+
         private void Update()
         {
             if (Keyboard.current != null && Keyboard.current.lKey.wasPressedThisFrame)
@@ -67,12 +74,13 @@ namespace WhereTheSoundingsEnd.Narrative
 
         public int GetProgress(string questId)
         {
+            GreyhavenQuestController quest = ResolveGreyhavenQuest();
             if (string.Equals(questId, GreyhavenQuestPolicy.InvestigationQuestId, StringComparison.OrdinalIgnoreCase) &&
-                greyhavenQuest != null)
+                quest != null)
             {
-                return greyhavenQuest.ComparisonRecorded
+                return quest.ComparisonRecorded
                     ? GreyhavenQuestPolicy.ClueObjectives.Length
-                    : greyhavenQuest.CompletedClueCount;
+                    : quest.CompletedClueCount;
             }
 
             int value;
@@ -91,7 +99,10 @@ namespace WhereTheSoundingsEnd.Narrative
         {
             if (string.Equals(
                     questId, GreyhavenQuestPolicy.InvestigationQuestId, StringComparison.OrdinalIgnoreCase))
-                return greyhavenQuest != null && greyhavenQuest.ComparisonRecorded;
+            {
+                GreyhavenQuestController quest = ResolveGreyhavenQuest();
+                return quest != null && quest.ComparisonRecorded;
+            }
 
             QuestDefinition def;
             if (!QuestCatalogAndTrackerPolicy.TryGetById(questId, out def)) return false;
