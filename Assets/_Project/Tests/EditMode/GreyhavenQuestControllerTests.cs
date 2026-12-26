@@ -31,6 +31,11 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
             Assert.That(ready.stageId, Is.EqualTo("readytocompare"));
             Assert.That(ready.stateId, Is.EqualTo("active"));
             Assert.That(ready.objectives, Has.Count.EqualTo(4));
+            for (int i = 0; i < ready.objectives.Count; i++)
+                Assert.That(ready.objectives[i].completed, Is.True);
+            Assert.That(
+                QuestCatalogAndTrackerPolicy.FormatStatusBadge(QuestStatus.ReadyToCompare),
+                Is.EqualTo("READY"));
 
             QuestProgressSaveData recorded = GreyhavenQuestPolicy.BuildSnapshot(true, allClues, true);
             Assert.That(recorded.stageId, Is.EqualTo("recorded"));
