@@ -87,7 +87,7 @@ namespace WhereTheSoundingsEnd.Narrative
             SetProgress(questId, GetProgress(questId) + delta);
         }
 
-        private bool IsCompleted(string questId)
+        public bool IsQuestCompleted(string questId)
         {
             if (string.Equals(
                     questId, GreyhavenQuestPolicy.InvestigationQuestId, StringComparison.OrdinalIgnoreCase))
@@ -199,12 +199,12 @@ namespace WhereTheSoundingsEnd.Narrative
                 if (def.Category == QuestCategory.Main)
                 {
                     mainTotal++;
-                    if (IsCompleted(def.QuestId)) mainDone++;
+                    if (IsQuestCompleted(def.QuestId)) mainDone++;
                 }
                 else
                 {
                     sideTotal++;
-                    if (IsCompleted(def.QuestId)) sideDone++;
+                    if (IsQuestCompleted(def.QuestId)) sideDone++;
                 }
             }
 
@@ -247,7 +247,7 @@ namespace WhereTheSoundingsEnd.Narrative
             {
                 QuestDefinition def = quests[i];
                 int cur = GetProgress(def.QuestId);
-                bool prereqMet = string.IsNullOrEmpty(def.PrerequisiteQuestId) || IsCompleted(def.PrerequisiteQuestId);
+                bool prereqMet = string.IsNullOrEmpty(def.PrerequisiteQuestId) || IsQuestCompleted(def.PrerequisiteQuestId);
                 QuestStatus status = QuestCatalogAndTrackerPolicy.EvaluateStatus(def, cur, prereqMet, cur > 0 || prereqMet);
                 bool isGreyhavenInvestigation = string.Equals(
                     def.QuestId, GreyhavenQuestPolicy.InvestigationQuestId, StringComparison.OrdinalIgnoreCase);
