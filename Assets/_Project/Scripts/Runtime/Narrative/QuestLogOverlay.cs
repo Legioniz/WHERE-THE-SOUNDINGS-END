@@ -71,7 +71,7 @@ namespace WhereTheSoundingsEnd.Narrative
                 greyhavenQuest != null)
             {
                 return greyhavenQuest.ComparisonRecorded
-                    ? 4
+                    ? GreyhavenQuestPolicy.ClueObjectives.Length
                     : greyhavenQuest.CompletedClueCount;
             }
 
@@ -89,6 +89,10 @@ namespace WhereTheSoundingsEnd.Narrative
 
         private bool IsCompleted(string questId)
         {
+            if (string.Equals(
+                    questId, GreyhavenQuestPolicy.InvestigationQuestId, StringComparison.OrdinalIgnoreCase))
+                return greyhavenQuest != null && greyhavenQuest.ComparisonRecorded;
+
             QuestDefinition def;
             if (!QuestCatalogAndTrackerPolicy.TryGetById(questId, out def)) return false;
             return GetProgress(questId) >= def.TargetAmount;
@@ -245,6 +249,12 @@ namespace WhereTheSoundingsEnd.Narrative
                 int cur = GetProgress(def.QuestId);
                 bool prereqMet = string.IsNullOrEmpty(def.PrerequisiteQuestId) || IsCompleted(def.PrerequisiteQuestId);
                 QuestStatus status = QuestCatalogAndTrackerPolicy.EvaluateStatus(def, cur, prereqMet, cur > 0 || prereqMet);
+                bool isGreyhavenInvestigation = string.Equals(
+                    def.QuestId, GreyhavenQuestPolicy.InvestigationQuestId, StringComparison.OrdinalIgnoreCase);
+                if (isGreyhavenInvestigation && greyhavenQuest != null &&
+                    greyhavenQuest.CurrentStage == GreyhavenQuestStage.ReadyToCompare)
+                    status = QuestStatus.ReadyToCompare;
+
                 float ratio = QuestCatalogAndTrackerPolicy.CalculateProgressRatio(cur, def.TargetAmount);
                 float cy = i * (cardH + 8f);
                 Rect card = new Rect(0f, cy, viewRect.width, cardH);
@@ -262,7 +272,15 @@ namespace WhereTheSoundingsEnd.Narrative
                     def.GiverName + "  ·  " + FieldJournalPolicy.GetRegionDisplayName(def.RegionId) +
                     "  ·  " + QuestCatalogAndTrackerPolicy.FormatRewardUsd(def.RewardCents), mutedStyle);
 
-                GUI.Label(new Rect(10f, cy + 42f, card.width - 20f, 34f), def.ObjectiveLabel, bodyStyle);
+                string objectiveLabel = def.ObjectiveLabel;
+                if (isGreyhavenInvestigation && greyhavenQuest != null)
+                {
+                    if (greyhavenQuest.CurrentStage == GreyhavenQuestStage.ReadyToCompare)
+                        objectiveLabel = "All four accounts are logged. Return to the Harbourmaster's desk to compare them.";
+                    else if (greyhavenQuest.CurrentStage == GreyhavenQuestStage.Recorded)
+                        objectiveLabel = "Accounts compared and recorded. Prepare to chart the waters beyond the breakwater.";
+                }
+                GUI.Label(new Rect(10f, cy + 42f, card.width - 20f, 34f), objectiveLabel, bodyStyle);
 
                 Rect barBg = new Rect(10f, cy + 82f, card.width - 20f, 6f);
                 DrawSolid(barBg, new Color(0.14f, 0.20f, 0.22f, 0.95f));
