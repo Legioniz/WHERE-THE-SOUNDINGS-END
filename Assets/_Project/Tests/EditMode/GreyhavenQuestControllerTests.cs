@@ -17,6 +17,27 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
         }
 
         [Test]
+        public void BuildSnapshot_ReadyToCompareWaitsForHarbourmasterComparison()
+        {
+            string[] allClues =
+            {
+                "clue.bell_log",
+                "clue.cold_catch",
+                "clue.hull_marks",
+                "clue.net_return"
+            };
+
+            QuestProgressSaveData ready = GreyhavenQuestPolicy.BuildSnapshot(true, allClues, false);
+            Assert.That(ready.stageId, Is.EqualTo("readytocompare"));
+            Assert.That(ready.stateId, Is.EqualTo("active"));
+            Assert.That(ready.objectives, Has.Count.EqualTo(4));
+
+            QuestProgressSaveData recorded = GreyhavenQuestPolicy.BuildSnapshot(true, allClues, true);
+            Assert.That(recorded.stageId, Is.EqualTo("recorded"));
+            Assert.That(recorded.stateId, Is.EqualTo("completed"));
+        }
+
+        [Test]
         public void BuildSnapshot_ProducesValidQuestDtoAcceptedBySaveValidation()
         {
             SaveGameData data = SaveGameData.CreateNew(1, "Greyhaven_Blockout");
