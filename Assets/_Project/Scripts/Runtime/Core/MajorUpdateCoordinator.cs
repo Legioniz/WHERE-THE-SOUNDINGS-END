@@ -99,7 +99,6 @@ namespace WhereTheSoundingsEnd.Core
                 CargoItemDefinition def = cargoHold.GetItemDefinition(p.itemId);
                 string key = ((p.itemId ?? string.Empty) + " " + (def != null ? def.DisplayName : string.Empty)).ToLowerInvariant();
                 bool isJunk = key.Contains("jnk") || key.Contains("junk") || key.Contains("tin") || key.Contains("boot") || key.Contains("chain") || key.Contains("crate") || key.Contains("drum");
-                bool isKelp = key.Contains("kelp") || key.Contains("seaweed");
                 bool isAberrant = (def != null && def.IsAberrant) || key.Contains("aberrant");
                 string catchRegionId = p.catchRegionId ?? string.Empty;
                 bool isCatch = def != null && (
