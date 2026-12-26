@@ -184,6 +184,7 @@ Harbourmaster: No. I have heard enough about the way you conduct yourself. The o
         Harbourmaster: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
 <<set $gh_met_harbourmaster = true>>
+<<endif>>
 ===
 
 title: Greyhaven_Fishmonger
@@ -339,6 +340,7 @@ Mara Venn: Not today. I won't weigh a thing for someone I cannot trust.
         Mara Venn: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
 <<set $gh_met_mara = true>>
+<<endif>>
 ===
 
 title: Greyhaven_Mechanic
@@ -466,6 +468,7 @@ Tomas Vale: Take the boat elsewhere. I won't put my tools near it, and I won't d
         Tomas Vale: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
 <<set $gh_met_tomas = true>>
+<<endif>>
 ===
 
 title: Greyhaven_NetMender
@@ -609,4 +612,5 @@ Inez Sarmiento: I have no work for you. Please leave my tools alone.
         Inez Sarmiento: We have fragments, not a pattern. A log, a catch, a mark or a piece of line can tell us what happened to that one thing. It cannot explain the whole sea.
     <<endif>>
 <<set $gh_met_inez = true>>
+<<endif>>
 ===
