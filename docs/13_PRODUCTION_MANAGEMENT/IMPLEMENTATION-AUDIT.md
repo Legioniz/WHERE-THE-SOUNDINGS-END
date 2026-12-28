@@ -260,3 +260,16 @@ The fishing system already resolved `estimatedDepth` when a line was deployed bu
 **Regression coverage:** Edit Mode tests exercise more than 2,048 GUID-backed transactions, bounded window eviction, retry rejection, restore behavior, schema 9 partitioning, unknown legacy depth and estimated-depth quest eligibility. Repository validation enforces the v9-to-v10 migration, provenance write/restore and test cases.
 
 **Verification boundary:** GitHub static checks do not run wallet transactions or fishing in Unity. Unity Editor semantic compile, Edit Mode execution, catch-depth Play Mode calibration and save/load tests remain required.
+
+
+## 13. 2026-12-28 — Maritime bounty/order payout and persistence integrity
+
+### AUD-20 | P1 | Order delivery could consume cargo without payment and lose progress on reload
+
+The prior bounty/batch board removed cargo placements one by one, advanced the in-memory delivered count, and ignored the wallet transaction result. If payment failed, the cargo was still lost. The board also did not implement save participation, so delivered counts disappeared on reload. Its matching policy did not check the order's authored destination region.
+
+**Correction:** matching now requires the stored catch region to equal the order's destination. Deliveries use `SpatialCargoHold.TryCommitRemoval` and commit the wallet's stable `order.<orderId>.<count>` payment ID before removing any cargo. Delivered progress advances only after the atomic cargo/wallet commit succeeds. The board implements `ISaveParticipant` and `ISaveDataValidator`, storing per-order counts in the existing `maritime-orders.board` world flag. Old saves without the flag reconstruct the highest successfully paid count from the permanent order payout ledger.
+
+**Regression coverage:** tests reject wrong-region cargo, wallet payment rejection, invalid/duplicate progress payloads, preserve cargo on failed commit, persist completion through save/restore and recover existing order transaction IDs.
+
+**Compatibility:** no save schema, order ID, payout transaction prefix, cargo item ID or reward amount changes.
