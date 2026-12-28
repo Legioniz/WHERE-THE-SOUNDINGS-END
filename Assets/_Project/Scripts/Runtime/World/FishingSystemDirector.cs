@@ -641,7 +641,7 @@ namespace WhereTheSoundingsEnd.World
             CatchLegalityResult legality = CatchLegalityPolicy.Evaluate(
                 hookedFish, regionId, technique, size, regionalChart, Hooks[hookIndex].id);
             cargoHold.TrySetCatchLegality(instanceId, regionId, technique.ToString(),
-                size, legality.IsLegal, legality.Reason);
+                size, estimatedDepth, legality.IsLegal, legality.Reason);
 
             bool fineCollected = legality.IsLegal || legality.FineCents <= 0L;
             if (!legality.IsLegal && wallet != null && legality.FineCents > 0L)
