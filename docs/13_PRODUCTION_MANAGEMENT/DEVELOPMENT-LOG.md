@@ -671,3 +671,13 @@ The repository validator and C# syntax workflow must pass after PR creation. Uni
 - Restricted Mara's deep-water ledger to legal non-aberrant fish with DeepWater habitat and at least 120 m authored species range landed in the Hollow Trench.
 - Added deterministic Edit Mode policy cases and static repository guards for every regional branch.
 - **Known boundary:** catch depth itself is not yet stored in cargo provenance, so the deep ledger still uses region plus authored habitat/species range rather than the actual cast depth. The night-crossing quest's current trigger still rewards entry into night alone; its route/readiness completion rule remains open for a dedicated gameplay design and test.
+
+
+## 2026-12-28 — Lighthouse night-crossing progression repair
+
+- Replaced the night-clock-only Keeper quest award with a route state machine: stationary departure from Main Dock after dusk, leaving the harbour, then slow arrival at Western Lighthouse.
+- Reused the existing vessel-readiness gate throughout: hull >= 65%, engine >= 60%, fuel >= 45%, harshness < 0.65.
+- Dawn or loss of readiness aborts the attempt; returning to the dock allows retry.
+- Centralized both route points/radii and reused them in generated DocksideHub locations.
+- Added seven deterministic Edit Mode cases and repository-validator guards.
+- Unity scene/Play Mode and save/reload acceptance remain pending.
