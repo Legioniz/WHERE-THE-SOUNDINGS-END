@@ -692,3 +692,14 @@ The repository validator and C# syntax workflow must pass after PR creation. Uni
 - Updated the Hollow Trench objective to require actual catch depth >=120 m inside the species-authored depth range.
 - Added regression tests for >2,048 runtime operations, recent duplicate retries, save/restore, schema migration and catch-depth quest requirements.
 - Unity semantic compile, Edit Mode run, Play Mode calibration and save/reload acceptance remain pending.
+
+
+## 2026-12-28 — Atomic persistent maritime orders
+
+- Made bounty and batch delivery require a live wallet and a successful stable payout transaction before cargo is removed.
+- Replaced per-item deletion with the existing all-or-nothing `SpatialCargoHold.TryCommitRemoval` path.
+- Restricted order matching to the authored catch region as well as species, weight, legality and aberrant requirements.
+- Added `ISaveParticipant` / `ISaveDataValidator` to the board; per-order delivered counts are stored in the existing `maritime-orders.board` world flag with no schema bump.
+- Older saves recover the highest successfully paid delivery count from permanent `order.<orderId>.<count>` transaction IDs.
+- Added Edit Mode regressions for rejected payouts, wrong-region cargo, atomic commit, save/restore, legacy recovery and malformed progress.
+- Unity Editor semantic compilation, test execution and a live delivery/save/reload run remain pending.
