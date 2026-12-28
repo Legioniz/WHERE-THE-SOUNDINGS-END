@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using WhereTheSoundingsEnd.Inventory;
 using WhereTheSoundingsEnd.Narrative;
+using WhereTheSoundingsEnd.Persistence;
 using WhereTheSoundingsEnd.World;
 
 namespace WhereTheSoundingsEnd.Economy
@@ -14,8 +17,10 @@ namespace WhereTheSoundingsEnd.Economy
     /// BountyAndBatchOrderPolicy, and pays out through EconomyWalletController.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class BountyAndBatchOrderBoard : MonoBehaviour
+    public sealed class BountyAndBatchOrderBoard : MonoBehaviour, ISaveParticipant, ISaveDataValidator
     {
+        public const string SaveFlagId = "maritime-orders.board";
+
         private bool isOpen;
         private MaritimeOrderKind activeTab = MaritimeOrderKind.Bounty;
         private Vector2 scrollPos;
@@ -90,9 +95,9 @@ namespace WhereTheSoundingsEnd.Economy
                 cargoHold = FindFirstObjectByType<SpatialCargoHold>();
             if (wallet == null)
                 wallet = FindFirstObjectByType<EconomyWalletController>();
-            if (cargoHold == null || cargoHold.Placements == null)
+            if (cargoHold == null || cargoHold.Placements == null || wallet == null)
             {
-                lastNotice = "Cargo hold unavailable.";
+                lastNotice = "Cargo hold or wallet unavailable.";
                 return false;
             }
 
@@ -116,7 +121,8 @@ namespace WhereTheSoundingsEnd.Economy
                 float weight = p.catchSizeKg > 0f ? p.catchSizeKg : p.saleQuantity;
                 bool isAberrant = def != null && def.IsAberrant;
 
-                if (BountyAndBatchOrderPolicy.MatchesCatch(order, matchKey, weight, p.catchLegal, isAberrant))
+                if (BountyAndBatchOrderPolicy.MatchesCatch(
+                        order, p.catchRegionId, matchKey, weight, p.catchLegal, isAberrant))
                     matchingInstanceIds.Add(p.instanceId);
             }
 
@@ -126,29 +132,31 @@ namespace WhereTheSoundingsEnd.Economy
                 return false;
             }
 
-            int removedCount = 0;
-            for (int i = 0; i < matchingInstanceIds.Count; i++)
-            {
-                CargoPlacement removed;
-                if (cargoHold.TryRemove(matchingInstanceIds[i], out removed))
-                    removedCount++;
-            }
-
-            if (removedCount == 0)
-            {
-                lastNotice = "Could not remove matching cargo from hold.";
-                return false;
-            }
-
-            int nextDelivered = alreadyDelivered + removedCount;
-            deliveredByOrderId[order.OrderId] = nextDelivered;
-
+            int nextDelivered = alreadyDelivered + matchingInstanceIds.Count;
             long beforePayout = BountyAndBatchOrderPolicy.CalculateOrderPayoutCents(order, alreadyDelivered);
             long afterPayout = BountyAndBatchOrderPolicy.CalculateOrderPayoutCents(order, nextDelivered);
             long delta = Math.Max(0L, afterPayout - beforePayout);
+            string transactionId = "order." + order.OrderId + "." + nextDelivered;
 
-            if (wallet != null && delta > 0L)
-                wallet.TryApplyTransaction("order." + order.OrderId + "." + nextDelivered, delta);
+            if (delta <= 0L || wallet.HasProcessedTransaction(transactionId))
+            {
+                lastNotice = "The order payout is invalid or already committed. Cargo was not removed.";
+                return false;
+            }
+
+            List<CargoPlacement> removed;
+            bool committed = cargoHold.TryCommitRemoval(
+                matchingInstanceIds,
+                () => wallet.TryApplyTransaction(transactionId, delta),
+                out removed);
+            if (!committed || removed == null || removed.Count != matchingInstanceIds.Count)
+            {
+                lastNotice = "The order could not be committed. Cargo and delivery progress remain unchanged.";
+                return false;
+            }
+
+            int removedCount = removed.Count;
+            deliveredByOrderId[order.OrderId] = nextDelivered;
 
             lastNotice = nextDelivered >= order.RequiredCount
                 ? "Completed " + order.Title + "! Paid $" + (delta / 100m).ToString("0.00") + " (incl. bonus)."
@@ -288,3 +296,173 @@ namespace WhereTheSoundingsEnd.Economy
         }
     }
 }
+
+
+        public void CaptureSaveData(SaveGameData data)
+        {
+            if (data == null || data.progress == null)
+                throw new ArgumentNullException(nameof(data), "Save data must contain progress state.");
+            if (data.progress.worldFlags == null)
+                data.progress.worldFlags = new List<WorldFlagSaveData>();
+
+            data.progress.worldFlags.RemoveAll(flag =>
+                flag != null && string.Equals(flag.flagId, SaveFlagId, StringComparison.Ordinal));
+
+            StringBuilder encoded = new StringBuilder();
+            for (int i = 0; i < BountyAndBatchOrderPolicy.Orders.Length; i++)
+            {
+                MaritimeOrderDefinition order = BountyAndBatchOrderPolicy.Orders[i];
+                int count = GetDeliveredCount(order.OrderId);
+                if (count <= 0) continue;
+                if (encoded.Length > 0) encoded.Append(';');
+                encoded.Append(order.OrderId);
+                encoded.Append('=');
+                encoded.Append(count.ToString(CultureInfo.InvariantCulture));
+            }
+
+            if (encoded.Length > 0)
+            {
+                data.progress.worldFlags.Add(new WorldFlagSaveData
+                {
+                    flagId = SaveFlagId,
+                    value = true,
+                    stringValue = encoded.ToString()
+                });
+            }
+        }
+
+        public bool TryValidateSaveData(SaveGameData data, out string error)
+        {
+            error = null;
+            if (data == null || data.progress == null || data.progress.worldFlags == null)
+            {
+                error = "The save contains invalid maritime order progress.";
+                return false;
+            }
+
+            int matchingFlags = 0;
+            for (int i = 0; i < data.progress.worldFlags.Count; i++)
+            {
+                WorldFlagSaveData flag = data.progress.worldFlags[i];
+                if (flag == null || !string.Equals(flag.flagId, SaveFlagId, StringComparison.Ordinal))
+                    continue;
+
+                matchingFlags++;
+                if (matchingFlags > 1 || !flag.value ||
+                    !TryDecodeProgress(flag.stringValue, out _, out error))
+                {
+                    if (string.IsNullOrWhiteSpace(error))
+                        error = "The save contains duplicate or inactive maritime order progress.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public void RestoreSaveData(SaveGameData data)
+        {
+            deliveredByOrderId.Clear();
+            if (data == null || data.progress == null)
+                return;
+
+            if (data.progress.worldFlags != null)
+            {
+                for (int i = 0; i < data.progress.worldFlags.Count; i++)
+                {
+                    WorldFlagSaveData flag = data.progress.worldFlags[i];
+                    if (flag == null || !string.Equals(flag.flagId, SaveFlagId, StringComparison.Ordinal))
+                        continue;
+
+                    Dictionary<string, int> restored;
+                    string error;
+                    if (!flag.value || !TryDecodeProgress(flag.stringValue, out restored, out error))
+                        throw new InvalidOperationException(
+                            string.IsNullOrWhiteSpace(error) ? "The maritime order save flag is invalid." : error);
+
+                    foreach (KeyValuePair<string, int> item in restored)
+                        deliveredByOrderId[item.Key] = item.Value;
+                    break;
+                }
+            }
+
+            // Schema 10 introduced the explicit board flag. Recover the best available
+            // progress from permanent order payout keys in older saves that predate it.
+            if (data.economy == null || data.economy.processedTransactionIds == null)
+                return;
+
+            for (int orderIndex = 0; orderIndex < BountyAndBatchOrderPolicy.Orders.Length; orderIndex++)
+            {
+                MaritimeOrderDefinition order = BountyAndBatchOrderPolicy.Orders[orderIndex];
+                string prefix = "order." + order.OrderId + ".";
+                int restoredCount = GetDeliveredCount(order.OrderId);
+
+                for (int transactionIndex = 0;
+                     transactionIndex < data.economy.processedTransactionIds.Count;
+                     transactionIndex++)
+                {
+                    string transactionId = data.economy.processedTransactionIds[transactionIndex];
+                    if (string.IsNullOrWhiteSpace(transactionId) ||
+                        !transactionId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string suffix = transactionId.Substring(prefix.Length);
+                    int delivered;
+                    if (int.TryParse(suffix, NumberStyles.None, CultureInfo.InvariantCulture, out delivered) &&
+                        delivered > restoredCount && delivered <= order.RequiredCount)
+                        restoredCount = delivered;
+                }
+
+                if (restoredCount > 0)
+                    deliveredByOrderId[order.OrderId] = Math.Min(restoredCount, order.RequiredCount);
+            }
+        }
+
+        private static bool TryDecodeProgress(
+            string encoded,
+            out Dictionary<string, int> decoded,
+            out string error)
+        {
+            decoded = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            error = null;
+            if (string.IsNullOrWhiteSpace(encoded))
+            {
+                error = "The maritime order progress payload is empty.";
+                return false;
+            }
+
+            string[] entries = encoded.Split(';');
+            if (entries.Length > BountyAndBatchOrderPolicy.Orders.Length)
+            {
+                error = "The maritime order progress payload contains too many entries.";
+                return false;
+            }
+
+            for (int i = 0; i < entries.Length; i++)
+            {
+                string entry = entries[i];
+                int separator = entry.LastIndexOf('=');
+                if (separator <= 0 || separator >= entry.Length - 1)
+                {
+                    error = "The maritime order progress entry is malformed.";
+                    return false;
+                }
+
+                string orderId = entry.Substring(0, separator);
+                string countText = entry.Substring(separator + 1);
+                MaritimeOrderDefinition order;
+                int count;
+                if (!BountyAndBatchOrderPolicy.TryGetById(orderId, out order) ||
+                    !int.TryParse(countText, NumberStyles.None, CultureInfo.InvariantCulture, out count) ||
+                    count < 1 || count > order.RequiredCount ||
+                    decoded.ContainsKey(order.OrderId))
+                {
+                    error = "The maritime order progress entry has an unknown order, invalid count, or duplicate ID.";
+                    return false;
+                }
+
+                decoded.Add(order.OrderId, count);
+            }
+
+            return decoded.Count > 0;
+        }
