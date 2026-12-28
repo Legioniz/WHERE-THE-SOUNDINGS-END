@@ -183,3 +183,10 @@ The fishing and Sounding Rig save participants replace only entries in their own
 `CargoPlacementSaveData.catchDepthMetres` records the fishing system's estimated depth at the moment the catch is landed. The value is validated as finite and within 0–10,000 metres. Zero means unknown, including all cargo caught under schemas 1–9; migration does not infer historical depth from a species profile or region.
 
 The Hollow Trench ledger now requires a legal, non-aberrant DeepWater fish whose recorded estimated catch depth is at least 120 metres and lies inside the species' authored minimum/maximum depth range. Legacy cargo with depth 0 cannot retroactively satisfy this objective.
+
+
+## Maritime order progress — existing schema-v10 world flag
+
+The bounty/batch board writes the ordered per-order delivered counts into the namespaced `ProgressSaveData.worldFlags` entry `maritime-orders.board`. This uses an existing world-flag DTO; no save schema bump is required.
+
+The board validates the entire payload before restoring. A save created before the flag existed can recover the highest paid delivery count from permanent wallet transaction IDs of the form `order.<orderId>.<count>`. Cargo removal, wallet payout and delivered-count advancement are now one synchronous transaction: a rejected payout does not consume the selected cargo.
