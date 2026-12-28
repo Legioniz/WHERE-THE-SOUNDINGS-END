@@ -76,7 +76,7 @@ The Harbourmaster's dockside panel now exposes a compact three-contract salvage 
 
 ## 5.2 Equipment progression and servicing
 
-The vessel has three physical equipment slots: `engine`, `fishing-rod`, and `lantern`. Installing an item removes its placement from the spatial hold; replacing or storing it returns the previous item to the hold and fails cleanly if the hold cannot accept it. The existing schema-v8 `InventorySaveData.equipment` list stores slot ID, stable item ID and normalized condition. No duplicate cargo copy is created.
+The vessel has three physical equipment slots: `engine`, `fishing-rod`, and `lantern`. Installing an item removes its placement from the spatial hold; replacing or storing it returns the previous item to the hold and fails cleanly if the hold cannot accept it. The `InventorySaveData.equipment` list, introduced before schema v10 and retained by it, stores slot ID, stable item ID and normalized condition. No duplicate cargo copy is created.
 
 - **Outboard engine:** condition scales propulsion output and fuel-use efficiency. Engine wear follows actual throttle/load time.
 - **Handline rod:** condition scales cast range and fishing timing/control. Rod wear is applied after successful landings.
@@ -99,7 +99,7 @@ Submission consumes the selected salvage only when the idempotent wallet reward 
 
 ## 5.4 Expedition economy telemetry
 
-A trip begins when the vessel applies propulsion. It closes after the player finishes a dockside service session, allowing return-market sales and service costs to be included. The telemetry records gross wallet receipts, operating expenses, actual fuel consumed (including emergency-reserve use), action-driven game-clock duration, net result and net income per hour. Equipment purchases are capital investment and are excluded from recurring operating expense; fuel, bait, repairs and service costs are included. Completed-trip aggregates and latest-trip metrics persist through a namespaced world flag without changing schema v8.
+A trip begins when the vessel applies propulsion. It closes after the player finishes a dockside service session, allowing return-market sales and service costs to be included. The telemetry records gross wallet receipts, operating expenses, actual fuel consumed (including emergency-reserve use), action-driven game-clock duration, net result and net income per hour. Equipment purchases are capital investment and are excluded from recurring operating expense; fuel, bait, repairs and service costs are included. Completed-trip aggregates and latest-trip metrics persist through a namespaced world flag without requiring a telemetry-specific DTO field; the current campaign contract is schema v10.
 
 The telemetry measures live player behavior; it does not automatically change prices or certify balance. Starter, average and optimized routes still require controlled Unity playtests and documented tuning.
 
@@ -214,7 +214,7 @@ Every transaction displays item, quantity/unit, base price, destination factor, 
 
 ### Runtime foundation update — 2026-11-14
 
-`EconomyPolicy` implements deterministic sale-line rounding, bounded quality/freshness/demand/live modifiers, stock-driven demand, repair/fuel quote arithmetic and overflow-safe wallet deltas. `SaveGameData` is schema v8 with a cents wallet and transaction-id ledger; v7 whole-dollar balances migrate to cents. Cargo instances now retain total sale quantity in their authored unit (stack count for ordinary stacked goods; landed kilograms for each fish), and fishing records the already-calculated landed weight rather than discarding it. Item definitions expose authored price/unit/ordinary-sale eligibility fields; existing assets still require reviewed schedule values before they can be sold.
+`EconomyPolicy` implements deterministic sale-line rounding, bounded quality/freshness/demand/live modifiers, stock-driven demand, repair/fuel quote arithmetic and overflow-safe wallet deltas. The cents wallet originated in schema v8 and remains part of current schema v10; v7 whole-dollar balances migrate to cents, while v9-to-v10 migration separates permanent semantic keys from recent UUID-backed operations. Cargo instances now retain total sale quantity in their authored unit (stack count for ordinary stacked goods; landed kilograms for each fish), and fishing records the already-calculated landed weight rather than discarding it. Item definitions expose authored price/unit/ordinary-sale eligibility fields; existing assets still require reviewed schedule values before they can be sold.
 
 `EconomyWalletController` now owns the live integer-cent wallet and bounded idempotency ledger on the generated vessel and participates in the existing save coordinator. That earlier wallet-only milestone has since been superseded by the connected vendor, fuel, repair, dockside, research, equipment, regional market and telemetry implementation described in the current runtime sections below. Do not treat the wallet and pure policies as a playable trading loop.
 
@@ -278,7 +278,7 @@ External references inform design principles only. All game-specific prices, coe
 
 The generated catalog now authors all 155 entries in the price schedule: 100 fish, 47 invertebrates and 8 algae/seaweed goods. Stable item IDs and base prices are read from the same authored schedule and checked by repository validation. Regional availability is assigned per species; the encounter director filters candidates against both the current region and habitat. Shellfish and cephalopods participate in the fishing encounter/population system. Seaweed is harvested through the dedicated bait-free Seaweed Harvesting technique, which requires a Kelp habitat and uses its own renewable stock/recovery profile.
 
-Every landed catch stores source region, fishing/harvest technique, landed weight, legal state and reason in its cargo placement. This provenance is additive to the existing schema-v8 placement record and survives save/restore. The legality policy evaluates:
+Every landed catch stores source region, fishing/harvest technique, landed weight, legal state and reason in its cargo placement. These provenance fields were added to the pre-v10 placement record and survive save/restore. Schema v10 adds the estimated depth at which the encounter selected the catch; legacy depth is 0 (unknown). The legality policy evaluates:
 
 - the six authored region boundaries and species range;
 - the game's minimum landing weight by trade tier;
@@ -310,6 +310,6 @@ The dockside report groups samples by destination and loadout band and shows sam
 
 The current save contract is schema v10. The wallet retains permanent semantic transaction IDs for one-time rewards and uses a separate 256-entry FIFO for GUID-backed runtime operations. This prevents repeated sales, repairs, catch fines and maritime events from consuming the permanent 2,048-entry cap. A retry must reuse the same GUID; an expired GUID is no longer retained after it leaves the window.
 
-Each landed cargo placement now stores `catchDepthMetres` alongside region, technique, legality and catch size. New fish catches write the fishing encounter's estimated depth. Historical cargo from schema 9 and earlier migrates with depth 0 (unknown) rather than an invented estimate. The Hollow Trench quest checks the individual cargo depth against the quest threshold and the species' authored depth range.
+Each landed cargo placement now stores `catchDepthMetres` alongside region, technique, legality and catch size. New fish catches write the fishing encounter's estimated depth. Historical cargo from schema 9 and earlier migrates with depth 0 (unknown) rather than an invented estimate. The Hollow Trench quest checks this recorded estimate against the quest threshold and the species' authored depth range.
 
 **Verification boundary:** policy/source tests and repository CI do not prove the runtime depth estimate is correctly calibrated in the water simulation. Unity Play Mode should capture known shallow/deep grounds, save/load the placement, and verify the resulting Quest Log progression before marking this feature runtime-accepted.
