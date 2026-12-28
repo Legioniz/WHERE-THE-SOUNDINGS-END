@@ -1008,6 +1008,32 @@ def main() -> int:
                 "public bool IsQuestCompleted(string questId)" not in quest_log_source):
             failures.append("Quest Log must expose authoritative completion separately from objective count.")
         update_coordinator_source = (ROOT / "Assets/_Project/Scripts/Runtime/Core/MajorUpdateCoordinator.cs").read_text(encoding="utf-8")
+        lighthouse_policy = (ROOT / "Assets/_Project/Scripts/Runtime/Narrative/LighthouseNightCrossingPolicy.cs").read_text(encoding="utf-8")
+        lighthouse_tests = (ROOT / "Assets/_Project/Tests/EditMode/LighthouseNightCrossingPolicyTests.cs").read_text(encoding="utf-8")
+        for required_text in (
+            "LighthouseNightCrossingPolicy.Advance(",
+            "ExpeditionReadinessPolicy.CanSafelyAttemptOuterWaters(",
+            "questLog.AdvanceQuestProgress(questId, 1);",
+        ):
+            if required_text not in update_coordinator_source:
+                failures.append(f"Lighthouse night crossing is missing runtime progression wiring: {required_text}")
+        for required_text in ("HarbourApproachPoint", "LighthouseApproachPoint", "ArmedAtHarbour", "LighthouseApproachRadius"):
+            if required_text not in lighthouse_policy:
+                failures.append(f"Lighthouse night crossing policy is missing route contract: {required_text}")
+        for required_test in (
+            "NightCrossing_RequiresStationaryReadyDepartureAtMainDock",
+            "NightCrossing_RequiresDepartureThenSlowArrivalAtLighthouse",
+            "NightCrossing_CannotCompleteByWaitingAtLighthouseWithoutDeparture",
+            "NightCrossing_AbortsWhenNightOrVesselReadinessIsLost",
+        ):
+            if required_test not in lighthouse_tests:
+                failures.append(f"Lighthouse night crossing regression test is missing: {required_test}")
+        if ("LighthouseNightCrossingPolicy.HarbourApproachPoint" not in npc_builder or
+                "LighthouseNightCrossingPolicy.LighthouseApproachPoint" not in npc_builder):
+            failures.append("Generated DocksideHub route anchors must share the LighthouseNightCrossingPolicy points.")
+        if "nightReadinessLogged" in update_coordinator_source:
+            failures.append("Lighthouse quest must not complete from the night clock alone.")
+
         if "questLog.IsQuestCompleted(q.QuestId)" not in update_coordinator_source:
             failures.append("Voyage Rank must count recorded quest completion, not raw objective totals.")
 
