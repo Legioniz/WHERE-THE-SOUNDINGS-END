@@ -49,7 +49,7 @@ All content relationships use stable string IDs. Random stream state and increme
 
 - Vector3SaveData stores position, Euler rotation, and velocity as numeric x/y/z fields.
 - InventoryStackSaveData stores itemId, quantity, quality and freshness.
-- CargoPlacementSaveData stores each physical cargo instance, placement, quality, freshness, saleQuantity, catch provenance, landed catch size and actual recorded catch depth (metres). A depth of 0 means unknown or a pre-schema-10 cargo record.
+- CargoPlacementSaveData stores each physical cargo instance, placement, quality, freshness, saleQuantity, catch provenance, landed catch size and the fishing system's estimated catch depth (metres). A depth of 0 means unknown or a pre-schema-10 cargo record.
 - EconomySaveData stores walletCents, the permanent processedTransactionIds ledger, the rolling recentTransactionIds ledger (maximum 256), and per-vendor/item current stock, target stock and lastRestockDay. GUID-suffixed runtime operation IDs use the recent ledger; stable semantic one-time reward IDs remain permanent. Schema-v8 saves created before market stock was introduced receive an empty stock list during normalization; each vendor seeds missing stock from its authored target and begins restocking from the current game day. VesselSaveData stores main fuel and a separately saved emergencyFuel reserve. A legacy zero-balance wallet with no transaction history receives the one-time $25.00 starting balance; transaction history prevents repeat grants.
 - EquipmentSaveData stores slotId, itemId and condition.
 - QuestProgressSaveData and ObjectiveProgressSaveData preserve quest stage and objective progress.
@@ -76,7 +76,7 @@ Do not repurpose an existing field with a new meaning. Add a new field, migrate,
 
 ## NPC relationship persistence
 
-Schema v9 introduced NPC relationship-memory persistence. Schema v10 retains that state while extending each cargo placement with actual catch-depth provenance and splitting wallet idempotency into permanent and recent ledgers. Each NPC state record still carries `relationshipMemoryIds`, a per-resident list capped at 128 stable event IDs. Validation rejects null/oversized ledgers, duplicate or malformed IDs, and more than 4096 remembered events across the save.
+Schema v9 introduced NPC relationship-memory persistence. Schema v10 retains that state while extending each cargo placement with estimated catch-depth provenance and splitting wallet idempotency into permanent and recent ledgers. Each NPC state record still carries `relationshipMemoryIds`, a per-resident list capped at 128 stable event IDs. Validation rejects null/oversized ledgers, duplicate or malformed IDs, and more than 4096 remembered events across the save.
 
 Schema 5 NPC relationship scores were not modified by gameplay and used zero as their original default. The v5-to-v6 migration maps an empty or zero legacy score to neutral 50, initializes each memory list, and preserves any non-zero score. Later saves store the score and event ledger together.
 
@@ -182,4 +182,4 @@ The fishing and Sounding Rig save participants replace only entries in their own
 
 `CargoPlacementSaveData.catchDepthMetres` records the fishing system's estimated depth at the moment the catch is landed. The value is validated as finite and within 0–10,000 metres. Zero means unknown, including all cargo caught under schemas 1–9; migration does not infer historical depth from a species profile or region.
 
-The Hollow Trench ledger now requires a legal, non-aberrant DeepWater fish whose actual recorded catch depth is at least 120 metres and lies inside the species' authored minimum/maximum depth range. Legacy cargo with depth 0 cannot retroactively satisfy this objective.
+The Hollow Trench ledger now requires a legal, non-aberrant DeepWater fish whose recorded estimated catch depth is at least 120 metres and lies inside the species' authored minimum/maximum depth range. Legacy cargo with depth 0 cannot retroactively satisfy this objective.
