@@ -322,3 +322,15 @@ Authoritative design: [Economy and Trading System](../08_TECHNICAL_DESIGN/ECONOM
 | QUEST-09 | P1 | Require a ready night departure from Main Dock and a moored arrival at Western Lighthouse before completing the Keeper contract | M | Quest Log, action-driven sea clock, vessel readiness, dockside route anchors | Source and Edit Mode regression coverage implemented; Unity Play Mode acceptance open |
 
 **QUEST-09 acceptance:** rebuild generated Greyhaven; demonstrate arm/depart/arrival, readiness loss, dawn cancellation, retry, Quest Log persistence, and no false award from entering night or waiting at the lighthouse.
+
+
+## P1 — Wallet history and catch-depth provenance
+
+| ID | Priority | Task | Size | Dependencies | Status |
+|---|---|---|---|---|---|
+| ECO-11 | P1 | Separate permanent one-time wallet keys from rolling runtime UUID idempotency keys | M | EconomyWalletController, schema migration, SaveFileService tests | Source and Edit Mode coverage implemented; Unity execution open |
+| FISH-06 | P1 | Persist individual landed catch depth and use it for deep-water quest eligibility | M | FishingSystemDirector, SpatialCargoHold, schema migration, quest cargo policy | Source and Edit Mode coverage implemented; Unity Play Mode depth calibration open |
+
+**ECO-11 acceptance:** run over 2,048 unique GUID-backed sale/service/event operations without rejecting new transactions; duplicate the same recent ID and verify no second balance change; save/reload both ledgers; confirm a stable research/order ID remains permanently once-only.
+
+**FISH-06 acceptance:** land catches in known shallow and deep grounds; confirm the actual estimated depth is retained through cargo save/restore; verify the Hollow Trench objective accepts only legal deep-water fish at >=120 m and within species depth range. Legacy depth 0 must not satisfy the objective.
