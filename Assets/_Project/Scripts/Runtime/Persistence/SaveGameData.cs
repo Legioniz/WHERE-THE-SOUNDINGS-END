@@ -485,7 +485,7 @@ namespace WhereTheSoundingsEnd.Persistence
                         data.economy.processedTransactionIds = permanentTransactionIds;
                         data.economy.recentTransactionIds = recentTransactionIds;
 
-                        // Existing captures never stored the actual water depth. Zero explicitly
+                        // Existing captures never stored the estimated water depth. Zero explicitly
                         // means unknown; do not infer a depth from species metadata or region.
                         for (int placementIndex = 0; placementIndex < data.inventory.placements.Count; placementIndex++)
                         {
