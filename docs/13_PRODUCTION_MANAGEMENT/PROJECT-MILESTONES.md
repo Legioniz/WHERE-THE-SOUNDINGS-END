@@ -79,7 +79,7 @@ Milestones are evidence gates, not calendar-only achievements. Dates are approxi
 - Greyhaven static scenery is split into six additive scenes with load/unload safeguards and development profiling telemetry. A Play Mode transition test is authored but not yet executed.
 - Shared modal ownership now prevents dockside, inventory, dialogue and front-end pause overlays from overlapping. Edit Mode regression tests are authored but not yet executed.
 - The source now has a revision-aware generated-area preflight: current revision 5, exact stable-ID/revision checks, explicit rebuild confirmation, and Editor tests for stale/wrong-area rejection. This remains source-level until Unity runs valid/stale scene scenarios.
-- The historical archive now has six Greyhaven source records and a schema-v9 ledger. Rebuild and inspect all six generated areas; no Unity runtime verification is claimed.
+- The historical archive now has six Greyhaven source records and a dedicated inspection ledger introduced in schema v9 and retained in current schema v10. Rebuild and inspect all six generated areas; no Unity runtime verification is claimed.
 - PR #8 implementation, PR #9 documentation updates and PR #10 modal-ownership/documentation reconciliation merged. GitHub Actions runs #274, #275 and #279 passed repository/C# syntax validation and safeguards. These checks are not Unity compilation or runtime evidence.
 
 
