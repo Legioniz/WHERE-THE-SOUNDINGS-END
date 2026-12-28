@@ -6,7 +6,7 @@ namespace WhereTheSoundingsEnd.Narrative
 {
     /// <summary>
     /// Connects inspected HistoricalArtifact IDs to persistent Field Journal entries
-    /// and computes NPC trust bonuses without changing save schema v9 or mutating
+    /// and computes NPC trust bonuses without changing the current schema v10 or mutating
     /// phenomenon-site discovery records.
     /// </summary>
     public static class ArtifactJournalBridge
