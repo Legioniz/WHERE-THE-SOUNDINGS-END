@@ -304,3 +304,12 @@ The market service can resolve a regional market during a destination dockside s
 The telemetry records up to 50 completed expedition samples in an additive namespaced progress flag. Each sample stores departure and destination region, departure loadout band, gross receipts, operating expenses, actual fuel, game-clock duration, landed/legal/flagged catch counts and catch weight. Loadout bands are captured at departure from installed engine × rod capability: STARTER below 0.85, AVERAGE from 0.85 to below 1.15, and OPTIMIZED at 1.15 or above.
 
 The dockside report groups samples by destination and loadout band and shows sample count, average net, average net per game-hour, average fuel and legal-catch rate. Active-trip loadout and catch totals survive save/reload. This instrumentation does not automatically rebalance prices or costs. The controlled sample protocol and provisional target envelopes are in [Economy Balancing](../07_GAME_RULES_AND_BALANCING/ECONOMY-BALANCING.md). No actual Unity playtest data has been collected yet.
+
+
+## 12.1 Bounded wallet idempotency and catch-depth provenance
+
+The current save contract is schema v10. The wallet retains permanent semantic transaction IDs for one-time rewards and uses a separate 256-entry FIFO for GUID-backed runtime operations. This prevents repeated sales, repairs, catch fines and maritime events from consuming the permanent 2,048-entry cap. A retry must reuse the same GUID; an expired GUID is no longer retained after it leaves the window.
+
+Each landed cargo placement now stores `catchDepthMetres` alongside region, technique, legality and catch size. New fish catches write the fishing encounter's estimated depth. Historical cargo from schema 9 and earlier migrates with depth 0 (unknown) rather than an invented estimate. The Hollow Trench quest checks the individual cargo depth against the quest threshold and the species' authored depth range.
+
+**Verification boundary:** policy/source tests and repository CI do not prove the runtime depth estimate is correctly calibrated in the water simulation. Unity Play Mode should capture known shallow/deep grounds, save/load the placement, and verify the resulting Quest Log progression before marking this feature runtime-accepted.
