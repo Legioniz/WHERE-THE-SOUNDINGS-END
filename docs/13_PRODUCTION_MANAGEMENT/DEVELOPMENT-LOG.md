@@ -681,3 +681,14 @@ The repository validator and C# syntax workflow must pass after PR creation. Uni
 - Centralized both route points/radii and reused them in generated DocksideHub locations.
 - Added seven deterministic Edit Mode cases and repository-validator guards.
 - Unity scene/Play Mode and save/reload acceptance remain pending.
+
+
+## 2026-12-28 — Wallet history and catch-depth migration
+
+- Moved GUID-suffixed runtime operations into a persisted 256-entry FIFO idempotency window; permanent semantic reward IDs stay in the 2,048-entry ledger.
+- Kept `TryApplyTransaction` source-compatible; GUID-suffixed event/service IDs are routed automatically, and both ledgers are checked for duplicate retries.
+- Added save schema v10. Migration from schema 9 partitions legacy UUID transaction IDs and initializes all historical cargo depths to 0 (unknown).
+- Persisted the actual estimated depth on new landed catches and validated finite 0–10,000 m values through cargo capture/restore.
+- Updated the Hollow Trench objective to require actual catch depth >=120 m inside the species-authored depth range.
+- Added regression tests for >2,048 runtime operations, recent duplicate retries, save/restore, schema migration and catch-depth quest requirements.
+- Unity semantic compile, Edit Mode run, Play Mode calibration and save/reload acceptance remain pending.
