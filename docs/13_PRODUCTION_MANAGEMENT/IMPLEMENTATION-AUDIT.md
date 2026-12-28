@@ -230,3 +230,18 @@ The cargo polling coordinator previously awarded Mara's Greyhaven coastal quota 
 **Regression coverage:** Edit Mode policy tests reject wrong-region, illegal, aberrant, non-seafood, non-deep-water, and non-finite depth inputs. Static validation requires the policy calls and their regression tests.
 
 **Remaining limitation:** the current cargo provenance stores source region, technique, legality and catch weight, but not the actual cast/landing depth. The Hollow Trench objective therefore combines region and authored species depth/habitat as a conservative eligibility proxy; it does not yet verify the exact depth at which an individual specimen was caught.
+
+
+## 11. 2026-12-28 — Lighthouse night-crossing false completion
+
+### AUD-18 | P1 | Nightfall alone completed a route-and-readiness contract
+
+The old `MajorUpdateCoordinator.CheckNightCrossingQuest` awarded the Lighthouse Keeper's contract as soon as `SeaStateDirector.IsNight` became true. It did not require departure from the harbour, arrival at the lighthouse, mooring, or vessel readiness.
+
+**Correction:** the objective now uses a route state machine. It arms only while the vessel is stationary inside Main Dock after dusk and passes the existing readiness gate (65% hull, 60% engine, 45% fuel, harshness below 0.65). It records departure only after the vessel leaves the harbour radius, and awards the objective only after a slow arrival at the Western Lighthouse while night/readiness remain valid. Dawn/readiness loss aborts an attempt; returning to the dock permits retry.
+
+**Single source of truth:** runtime policy owns the Main Dock and Lighthouse route points/radii; generated DocksideHub consumes the same constants.
+
+**Regression coverage:** seven deterministic Edit Mode cases and repository-validator guards cover route order, readiness, mooring speed, dawn, retry and terminal completion.
+
+**Verification boundary:** static CI does not execute the boat or generated scene. Unity Edit Mode, Play Mode, scene rebuild and save/reload smoke tests remain required.

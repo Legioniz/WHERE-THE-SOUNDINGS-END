@@ -19,9 +19,14 @@ namespace WhereTheSoundingsEnd.Core
     {
         private readonly HashSet<string> observedPlacementIds = new HashSet<string>(StringComparer.Ordinal);
         private bool seededPlacements;
-        private bool nightReadinessLogged;
+        private LighthouseNightCrossingStage nightCrossingStage;
+        private string nightCrossingStatus = string.Empty;
 
         private SpatialCargoHold cargoHold;
+        private Rigidbody vesselBody;
+        private VesselConditionController vesselCondition;
+        private VesselFuelController fuelController;
+        private MaritimeEventDirector eventDirector;
         private QuestLogOverlay questLog;
         private BountyAndBatchOrderBoard orderBoard;
         private CatchFreshnessMonitor freshnessMonitor;
@@ -42,6 +47,14 @@ namespace WhereTheSoundingsEnd.Core
         private void Awake()
         {
             cargoHold = FindFirstObjectByType<SpatialCargoHold>();
+            vesselBody = cargoHold != null ? cargoHold.GetComponent<Rigidbody>() : null;
+            vesselCondition = cargoHold != null
+                ? cargoHold.GetComponent<VesselConditionController>()
+                : FindFirstObjectByType<VesselConditionController>();
+            fuelController = cargoHold != null
+                ? cargoHold.GetComponent<VesselFuelController>()
+                : FindFirstObjectByType<VesselFuelController>();
+            eventDirector = FindFirstObjectByType<MaritimeEventDirector>();
             questLog = FindFirstObjectByType<QuestLogOverlay>();
             orderBoard = FindFirstObjectByType<BountyAndBatchOrderBoard>();
             freshnessMonitor = FindFirstObjectByType<CatchFreshnessMonitor>();
@@ -141,11 +154,66 @@ namespace WhereTheSoundingsEnd.Core
 
         private void CheckNightCrossingQuest()
         {
-            if (nightReadinessLogged || questLog == null || seaState == null) return;
-            if (seaState.IsNight)
+            const string questId = "side.keeper.fog_lens";
+            if (questLog == null || seaState == null)
+                return;
+
+            if (questLog.IsQuestCompleted(questId))
             {
-                nightReadinessLogged = true;
-                questLog.AdvanceQuestProgress("side.keeper.fog_lens", 1);
+                nightCrossingStage = LighthouseNightCrossingStage.Completed;
+                nightCrossingStatus = string.Empty;
+                return;
+            }
+
+            if (vesselBody == null && cargoHold != null)
+                vesselBody = cargoHold.GetComponent<Rigidbody>();
+            if (vesselBody == null || vesselCondition == null || fuelController == null)
+            {
+                nightCrossingStage = LighthouseNightCrossingStage.NotStarted;
+                nightCrossingStatus = string.Empty;
+                return;
+            }
+
+            float harshness = eventDirector != null ? eventDirector.CurrentHarshness : 0f;
+            bool vesselReady = ExpeditionReadinessPolicy.CanSafelyAttemptOuterWaters(
+                vesselCondition.HullIntegrity / 100f,
+                vesselCondition.EngineCondition / 100f,
+                fuelController.FuelRatio,
+                seaState.IsNight,
+                harshness);
+            float horizontalSpeed = new Vector2(
+                vesselBody.linearVelocity.x, vesselBody.linearVelocity.z).magnitude;
+            LighthouseNightCrossingStage previousStage = nightCrossingStage;
+
+            nightCrossingStage = LighthouseNightCrossingPolicy.Advance(
+                nightCrossingStage, vesselBody.position, horizontalSpeed, seaState.IsNight, vesselReady);
+
+            switch (nightCrossingStage)
+            {
+                case LighthouseNightCrossingStage.ArmedAtHarbour:
+                    nightCrossingStatus =
+                        "NIGHT WATCH READY — DEPART THE MAIN DOCK AND MOOR AT THE WESTERN LIGHTHOUSE.";
+                    break;
+                case LighthouseNightCrossingStage.Crossing:
+                    nightCrossingStatus =
+                        "NIGHT CROSSING — MAINTAIN HULL, ENGINE AND FUEL READINESS.";
+                    break;
+                case LighthouseNightCrossingStage.Completed:
+                    questLog.AdvanceQuestProgress(questId, 1);
+                    nightCrossingStatus =
+                        "NIGHT CROSSING RECORDED — THE LIGHTHOUSE WATCH IS COMPLETE.";
+                    break;
+                default:
+                    if (previousStage != LighthouseNightCrossingStage.NotStarted)
+                        nightCrossingStatus =
+                            "NIGHT CROSSING ABORTED — RESTORE READINESS AND RETURN TO THE MAIN DOCK.";
+                    else if (seaState.IsNight)
+                        nightCrossingStatus = vesselReady
+                            ? "NIGHT WATCH — HOLD AT THE MAIN DOCK TO BEGIN THE CROSSING."
+                            : "NIGHT WATCH HELD — REPAIR THE VESSEL AND REFUEL BEFORE DEPARTURE.";
+                    else
+                        nightCrossingStatus = string.Empty;
+                    break;
             }
         }
 
@@ -208,6 +276,8 @@ namespace WhereTheSoundingsEnd.Core
                 line += "  ·  BILGE: " + bilgePump.SeverityLabel;
 
             GUI.Label(new Rect(Screen.width - 520f, 12f, 504f, 20f), line, statusStyle);
+            if (!string.IsNullOrEmpty(nightCrossingStatus))
+                GUI.Label(new Rect(Screen.width - 520f, 32f, 504f, 30f), nightCrossingStatus, statusStyle);
         }
     }
 }
