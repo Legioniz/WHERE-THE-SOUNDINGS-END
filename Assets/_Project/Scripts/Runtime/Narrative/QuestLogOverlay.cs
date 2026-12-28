@@ -10,7 +10,7 @@ namespace WhereTheSoundingsEnd.Narrative
     /// <summary>
     /// Compact, toggleable Quest Log overlay [L] presenting all Main Story (Acts I-IV)
     /// and Harbour Side Quests with live progress sync against GreyhavenQuestController.
-    /// Persists inside existing SaveGameData.progress.quests (schema v9 untouched).
+    /// Persists inside existing SaveGameData.progress.quests (current schema v10).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class QuestLogOverlay : MonoBehaviour, ISaveParticipant
