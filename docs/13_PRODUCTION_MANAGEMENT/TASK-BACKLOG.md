@@ -334,3 +334,12 @@ Authoritative design: [Economy and Trading System](../08_TECHNICAL_DESIGN/ECONOM
 **ECO-11 acceptance:** run over 2,048 unique GUID-backed sale/service/event operations without rejecting new transactions; duplicate the same recent ID and verify no second balance change; save/reload both ledgers; confirm a stable research/order ID remains permanently once-only.
 
 **FISH-06 acceptance:** land catches in known shallow and deep grounds; confirm the actual estimated depth is retained through cargo save/restore; verify the Hollow Trench objective accepts only legal deep-water fish at >=120 m and within species depth range. Legacy depth 0 must not satisfy the objective.
+
+
+## P1 — Maritime bounty and batch-order integrity
+
+| ID | Priority | Task | Size | Dependencies | Status |
+|---|---|---|---|---|---|
+| ECO-12 | P1 | Make maritime order delivery atomic, region-specific and persistent across save/reload | M | BountyAndBatchOrderBoard, SpatialCargoHold.TryCommitRemoval, wallet transaction ledger, existing world flags | Source, migration-free persistence and Edit Mode coverage implemented; Unity verification open |
+
+**ECO-12 acceptance:** attempt an order payout with insufficient wallet headroom and verify cargo/progress are untouched; submit a catch from the wrong region and verify rejection; deliver a valid item and verify payout, cargo removal and progress commit together; save/reload and confirm delivered count remains; verify a pre-ECO-12 save recovers the highest successful payout ID.
