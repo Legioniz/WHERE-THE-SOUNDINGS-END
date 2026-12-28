@@ -44,6 +44,7 @@ REQUIRED_FILES = [
     "Assets/_Project/Tests/EditMode/VesselEquipmentIntegrationTests.cs",
     "Assets/_Project/Tests/EditMode/ExpeditionEconomyTelemetryTests.cs",
     "Assets/_Project/Tests/EditMode/EconomyPolicyTests.cs",
+    "Assets/_Project/Tests/EditMode/BountyAndBatchOrderBoardTests.cs",
     "Assets/_Project/Tests/EditMode/MaraMarketTransactionTests.cs",
     "Assets/_Project/Tests/EditMode/SeafoodMarketPolicyTests.cs",
     "Assets/_Project/Tests/EditMode/CatchLegalityPolicyTests.cs",
@@ -1485,6 +1486,30 @@ def main() -> int:
         ):
             if required_text not in vendor_source:
                 failures.append(f"GreyhavenVendorServices is missing purchase/service integration: {required_text}")
+
+        order_board = (ROOT / "Assets/_Project/Scripts/Runtime/Economy/BountyAndBatchOrderBoard.cs").read_text(encoding="utf-8")
+        for required_text in (
+            "ISaveParticipant", "ISaveDataValidator", "TryCommitRemoval(",
+            "wallet.TryApplyTransaction(transactionId, delta)", "SaveFlagId",
+            "CaptureSaveData", "RestoreSaveData", "TryValidateSaveData",
+            "processedTransactionIds", "BountyAndBatchOrderPolicy.MatchesCatch(",
+        ):
+            if required_text not in order_board:
+                failures.append(f"BountyAndBatchOrderBoard is missing atomic/persistent order handling: {required_text}")
+        order_policy = (ROOT / "Assets/_Project/Scripts/Runtime/Economy/BountyAndBatchOrderPolicy.cs").read_text(encoding="utf-8")
+        if "string regionId" not in order_policy or "order.RegionId" not in order_policy:
+            failures.append("BountyAndBatchOrderPolicy must require the authored destination region.")
+        order_tests = (ROOT / "Assets/_Project/Tests/EditMode/BountyAndBatchOrderBoardTests.cs").read_text(encoding="utf-8")
+        for required_test in (
+            "FailedWalletPayoutLeavesCargoAndOrderProgressUntouched",
+            "SuccessfulDeliveryCommitsCargoWalletAndProgressTogether",
+            "OrderProgressPersistsAndPreventsDuplicateDeliveryAfterRestore",
+            "LegacyProgressCanBeRecoveredFromPermanentOrderPayoutIds",
+            "WrongRegionCatchDoesNotSatisfyOrderOrLeaveCargoHold",
+            "ValidatorRejectsUnknownOrDuplicateOrderProgress",
+        ):
+            if f"void {required_test}()" not in order_tests:
+                failures.append(f"BountyAndBatchOrderBoardTests is missing: {required_test}")
 
         contract_source = (ROOT / "Assets/_Project/Scripts/Runtime/Economy/HarbourmasterContractController.cs").read_text(encoding="utf-8")
         for required_text in (
