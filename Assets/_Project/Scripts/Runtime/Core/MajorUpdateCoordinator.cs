@@ -12,7 +12,7 @@ namespace WhereTheSoundingsEnd.Core
     /// <summary>
     /// Unified gameplay integration hub linking newly landed catches to side-quest
     /// progression, catch-streak multipliers, Voyage Rank XP, and a compact top-right
-    /// captain telemetry badge. Save schema v9 remains untouched.
+    /// captain telemetry badge. Persistent state uses the current save schema v10.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MajorUpdateCoordinator : MonoBehaviour
