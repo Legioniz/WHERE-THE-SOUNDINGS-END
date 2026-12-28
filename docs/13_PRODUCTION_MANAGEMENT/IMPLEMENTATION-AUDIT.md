@@ -247,7 +247,7 @@ The old `MajorUpdateCoordinator.CheckNightCrossingQuest` awarded the Lighthouse 
 **Verification boundary:** static CI does not execute the boat or generated scene. Unity Edit Mode, Play Mode, scene rebuild and save/reload smoke tests remain required.
 
 
-## 12. 2026-12-28 — Wallet ledger exhaustion and actual catch-depth provenance
+## 12. 2026-12-28 — Wallet ledger exhaustion and estimated catch-depth provenance
 
 ### AUD-19 | P1 | Repeated runtime operations could exhaust the wallet ledger; deep quest credit used species range as a proxy
 
@@ -255,7 +255,7 @@ The wallet previously stored every transaction ID in one permanent list capped a
 
 Schema v10 separates stable semantic IDs from GUID-backed runtime operation IDs. Permanent IDs remain in the 2,048-entry ledger. GUID-backed operations use a persisted FIFO window capped at 256, with duplicate checks across both ledgers. Schema 9 migration partitions legacy GUID-backed IDs, retaining the most recent 256 and preserving semantic IDs.
 
-The fishing system already resolved `estimatedDepth` when a line was deployed but did not save it with the landed catch. The deep ledger therefore used species maximum depth rather than the depth of the individual catch. Schema v10 adds `catchDepthMetres` to cargo DTOs and the runtime hold; fishing stores the estimated catch depth and validation restricts it to finite values from 0 through 10,000 m. Legacy depth is 0 (unknown). The Hollow Trench quest now requires actual depth >=120 m and within the species-authored depth range.
+The fishing system already resolved `estimatedDepth` when a line was deployed but did not save it with the landed catch. The deep ledger therefore used species maximum depth rather than the estimated depth of the individual catch. Schema v10 adds `catchDepthMetres` to cargo DTOs and the runtime hold; fishing stores the estimated catch depth and validation restricts it to finite values from 0 through 10,000 m. Legacy depth is 0 (unknown). The Hollow Trench quest now requires recorded estimated depth >=120 m and within the species-authored depth range.
 
 **Regression coverage:** Edit Mode tests exercise more than 2,048 GUID-backed transactions, bounded window eviction, retry rejection, restore behavior, schema 9 partitioning, unknown legacy depth and estimated-depth quest eligibility. Repository validation enforces the v9-to-v10 migration, provenance write/restore and test cases.
 
