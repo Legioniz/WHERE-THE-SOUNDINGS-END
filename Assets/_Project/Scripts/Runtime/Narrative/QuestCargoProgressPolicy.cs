@@ -48,6 +48,8 @@ namespace WhereTheSoundingsEnd.Narrative
             string regionId,
             CargoItemCategory category,
             FishHabitat habitats,
+            float catchDepthMetres,
+            float speciesMinimumDepthMetres,
             float speciesMaximumDepthMetres,
             bool isLegal,
             bool isAberrant)
@@ -55,8 +57,14 @@ namespace WhereTheSoundingsEnd.Narrative
             return IsRegion(regionId, "the_hollow_trench") &&
                    category == CargoItemCategory.Fish &&
                    (habitats & FishHabitat.DeepWater) != 0 &&
+                   IsFinite(catchDepthMetres) &&
+                   catchDepthMetres >= 120f &&
+                   IsFinite(speciesMinimumDepthMetres) &&
                    IsFinite(speciesMaximumDepthMetres) &&
-                   speciesMaximumDepthMetres >= 120f &&
+                   speciesMinimumDepthMetres >= 0f &&
+                   speciesMaximumDepthMetres >= speciesMinimumDepthMetres &&
+                   catchDepthMetres >= speciesMinimumDepthMetres &&
+                   catchDepthMetres <= speciesMaximumDepthMetres &&
                    isLegal &&
                    !isAberrant;
         }
