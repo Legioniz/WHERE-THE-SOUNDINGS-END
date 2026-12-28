@@ -71,9 +71,8 @@ namespace WhereTheSoundingsEnd.Economy
     }
 
     /// <summary>
-    /// Pure deterministic catalog and fulfillment math for Greyhaven Fish Bounties
-    /// (single trophy/rare specimens) and Batch Orders (bulk market deliveries).
-    /// Zero save-schema changes required.
+    /// Pure deterministic catalog and fulfillment math for maritime bounties
+    /// (single trophy/rare specimens) and batch orders (bulk market deliveries).
     /// </summary>
     public static class BountyAndBatchOrderPolicy
     {
@@ -260,6 +259,21 @@ namespace WhereTheSoundingsEnd.Economy
                 }
             }
             return false;
+        }
+
+        public static bool MatchesCatch(
+            MaritimeOrderDefinition order,
+            string regionId,
+            string itemIdOrName,
+            float weightKg,
+            bool isLegal,
+            bool isAberrant)
+        {
+            if (string.IsNullOrWhiteSpace(regionId) ||
+                !string.Equals(regionId.Trim(), order.RegionId, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return MatchesCatch(order, itemIdOrName, weightKg, isLegal, isAberrant);
         }
 
         public static bool MatchesCatch(
