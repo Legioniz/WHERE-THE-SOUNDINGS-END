@@ -72,7 +72,7 @@ namespace WhereTheSoundingsEnd.Economy
                 nextBalance > 1000000000000L)
                 return false;
 
-            if (recentTransactionIds.Count >= SaveGameDataMigration.RecentTransactionIdCapacity)
+            while (recentTransactionIds.Count >= SaveGameDataMigration.RecentTransactionIdCapacity)
             {
                 string expiredId = recentTransactionIds[0];
                 recentTransactionIds.RemoveAt(0);
