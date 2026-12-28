@@ -313,3 +313,12 @@ The current save contract is schema v10. The wallet retains permanent semantic t
 Each landed cargo placement now stores `catchDepthMetres` alongside region, technique, legality and catch size. New fish catches write the fishing encounter's estimated depth. Historical cargo from schema 9 and earlier migrates with depth 0 (unknown) rather than an invented estimate. The Hollow Trench quest checks this recorded estimate against the quest threshold and the species' authored depth range.
 
 **Verification boundary:** policy/source tests and repository CI do not prove the runtime depth estimate is correctly calibrated in the water simulation. Unity Play Mode should capture known shallow/deep grounds, save/load the placement, and verify the resulting Quest Log progression before marking this feature runtime-accepted.
+
+
+## 12.2 Maritime bounty and batch-order integrity
+
+The bounty/batch board now commits each delivery through `SpatialCargoHold.TryCommitRemoval`. The payout transaction must succeed before cargo is removed; only then is the delivered count advanced. A missing wallet, duplicate transaction key, invalid payout or insufficient funds leaves both cargo and board progress unchanged.
+
+Order matching also requires the catch's stored `catchRegionId` to equal the order's authored region. Species, weight, legality and aberrant requirements remain enforced by the existing order policy.
+
+The board persists its per-order counts in one namespaced `ProgressSaveData.worldFlags` record; no schema bump is required. Saves that predate this board flag recover the highest successfully paid delivery count from permanent `order.<orderId>.<count>` wallet transaction IDs.
