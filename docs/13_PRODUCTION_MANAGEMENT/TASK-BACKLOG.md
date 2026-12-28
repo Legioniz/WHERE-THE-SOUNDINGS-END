@@ -313,3 +313,12 @@ Authoritative design: [Economy and Trading System](../08_TECHNICAL_DESIGN/ECONOM
 - Implemented after the contract-board pass: engine/rod/lantern loadout slots with durability and gameplay modifiers; Tomas equipment servicing; discovery-gated research submissions and persisted chart permits; trip gross/net/fuel/net-income-per-hour telemetry.
 - Implemented in the seafood/economy progression pass: 155-record catalog, regional encounter availability, fictional catch-legality policy and fines, persistent catch provenance, research harvest permits, regional buyer pricing/stock, seaweed harvest technique, and sample-based expedition telemetry segmented by destination/loadout.
 - Still open: physical remote market dockside terminals, Unity scene regeneration/compilation/tests, and actual starter/average/optimized playtest tuning.
+
+
+## P1 — Lighthouse route progression
+
+| ID | Priority | Task | Size | Dependencies | Status |
+|---|---|---|---|---|---|
+| QUEST-09 | P1 | Require a ready night departure from Main Dock and a moored arrival at Western Lighthouse before completing the Keeper contract | M | Quest Log, action-driven sea clock, vessel readiness, dockside route anchors | Source and Edit Mode regression coverage implemented; Unity Play Mode acceptance open |
+
+**QUEST-09 acceptance:** rebuild generated Greyhaven; demonstrate arm/depart/arrival, readiness loss, dawn cancellation, retry, Quest Log persistence, and no false award from entering night or waiting at the lighthouse.
