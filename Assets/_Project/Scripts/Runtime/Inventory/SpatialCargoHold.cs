@@ -22,6 +22,7 @@ namespace WhereTheSoundingsEnd.Inventory
         public bool catchLegal = true;
         public string catchLegalityReason = string.Empty;
         [Min(0f)] public float catchSizeKg;
+        [Min(0f)] public float catchDepthMetres;
     }
 
     /// <summary>
@@ -292,7 +293,16 @@ namespace WhereTheSoundingsEnd.Inventory
         public bool TrySetCatchLegality(string instanceId, string regionId, string techniqueId,
             float catchSizeKg, bool isLegal, string reason)
         {
-            if (string.IsNullOrWhiteSpace(instanceId) || !IsFinite(catchSizeKg) || catchSizeKg < 0f)
+            return TrySetCatchLegality(
+                instanceId, regionId, techniqueId, catchSizeKg, 0f, isLegal, reason);
+        }
+
+        public bool TrySetCatchLegality(string instanceId, string regionId, string techniqueId,
+            float catchSizeKg, float catchDepthMetres, bool isLegal, string reason)
+        {
+            if (string.IsNullOrWhiteSpace(instanceId) ||
+                !IsFinite(catchSizeKg) || catchSizeKg < 0f ||
+                !IsFinite(catchDepthMetres) || catchDepthMetres < 0f || catchDepthMetres > 10000f)
                 return false;
             for (int i = 0; i < placements.Count; i++)
             {
@@ -304,6 +314,7 @@ namespace WhereTheSoundingsEnd.Inventory
                 placement.catchLegal = isLegal;
                 placement.catchLegalityReason = string.IsNullOrWhiteSpace(reason) ? string.Empty : reason.Trim();
                 placement.catchSizeKg = catchSizeKg;
+                placement.catchDepthMetres = catchDepthMetres;
                 return true;
             }
             return false;
@@ -447,7 +458,8 @@ namespace WhereTheSoundingsEnd.Inventory
                     catchTechniqueId = item.catchTechniqueId,
                     catchLegal = item.catchLegal,
                     catchLegalityReason = item.catchLegalityReason,
-                    catchSizeKg = item.catchSizeKg
+                    catchSizeKg = item.catchSizeKg,
+                    catchDepthMetres = item.catchDepthMetres
                 });
             }
         }
@@ -497,6 +509,7 @@ namespace WhereTheSoundingsEnd.Inventory
                     !IsNormalized(saved.quality) || !IsNormalized(saved.freshness) ||
                     !IsFinite(saved.saleQuantity) || saved.saleQuantity <= 0f ||
                     !IsFinite(saved.catchSizeKg) || saved.catchSizeKg < 0f ||
+                    !IsFinite(saved.catchDepthMetres) || saved.catchDepthMetres < 0f || saved.catchDepthMetres > 10000f ||
                     (saved.catchRegionId != null && saved.catchRegionId.Length > 128) ||
                     (saved.catchTechniqueId != null && saved.catchTechniqueId.Length > 64) ||
                     (saved.catchLegalityReason != null && saved.catchLegalityReason.Length > 256))
@@ -566,7 +579,8 @@ namespace WhereTheSoundingsEnd.Inventory
                     catchTechniqueId = saved.catchTechniqueId ?? string.Empty,
                     catchLegal = string.IsNullOrWhiteSpace(saved.catchRegionId) || saved.catchLegal,
                     catchLegalityReason = saved.catchLegalityReason ?? string.Empty,
-                    catchSizeKg = saved.catchSizeKg
+                    catchSizeKg = saved.catchSizeKg,
+                    catchDepthMetres = saved.catchDepthMetres
                 });
             }
 

@@ -12,7 +12,7 @@ namespace WhereTheSoundingsEnd.Core
     /// <summary>
     /// Unified gameplay integration hub linking newly landed catches to side-quest
     /// progression, catch-streak multipliers, Voyage Rank XP, and a compact top-right
-    /// captain telemetry badge. Save schema v9 remains untouched.
+    /// captain telemetry badge. Persistent state uses the current save schema v10.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MajorUpdateCoordinator : MonoBehaviour
@@ -145,7 +145,8 @@ namespace WhereTheSoundingsEnd.Core
                         questLog.AdvanceQuestProgress("side.mara.fresh_haul", 1);
 
                     if (def != null && QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                            catchRegionId, def.Category, def.Habitats, def.MaximumDepthMetres,
+                            catchRegionId, def.Category, def.Habitats, p.catchDepthMetres,
+                            def.MinimumDepthMetres, def.MaximumDepthMetres,
                             p.catchLegal, isAberrant))
                         questLog.AdvanceQuestProgress("side.mara.deep_catch_ledger", 1);
                 }

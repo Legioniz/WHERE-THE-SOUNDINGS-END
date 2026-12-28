@@ -8,7 +8,7 @@ namespace WhereTheSoundingsEnd.Narrative
 {
     /// <summary>
     /// Optional, non-blocking top-left onboarding card that walks new players through the
-    /// core loop. Persists completion and dismissal strictly via PlayerPrefs so save schema v9
+    /// core loop. Persists completion and dismissal strictly via PlayerPrefs so campaign save schema v10
     /// remains untouched. Press F1 at any time to toggle or reopen the guide.
     /// </summary>
     [DisallowMultipleComponent]

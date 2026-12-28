@@ -47,7 +47,7 @@
 
 ### Integration
 - Complete trip, fishing, salvage, survey, recovery and save/load.
-- Load supported schema 0–8 fixtures through current schema 9 without inventing survey progress or archive reads; migrate schema 4 weather labels, schema 5-to-6 NPC relationship memory, schema 6-to-7 empty regional visits, schema 7-to-8 whole-dollar currency, and schema 8-to-9 empty historical-artifact inspection ledger.
+- Load supported schema 0–9 fixtures through current schema 10 without inventing survey progress, archive reads or historical catch depths; migrate schema 4 weather labels, schema 5-to-6 NPC relationship memory, schema 6-to-7 empty regional visits, schema 7-to-8 whole-dollar currency, schema 8-to-9 empty historical-artifact inspection ledger, and schema 9-to-10 bounded wallet UUID history plus unknown (0 m) legacy catch depth.
 - Survey multiple regions and verify opportunity IDs do not collide.
 - Confirm repeated pings from the same heading do not promote an uncertain return.
 - Confirm a second ping from a different heading in the same region and within the time window can promote the interpretation.
@@ -106,7 +106,7 @@ The Edit Mode assembly contains deterministic suites for the following policies 
 - Fixed-step surface-velocity estimation and normalized interpolation between previous/current wave snapshots.
 - Exact generated-area identity/revision matching; stale revisions, wrong area IDs and empty identity/version values are rejected.
 
-The repository static validator checks required project files, pinned Unity / package versions, input action presence, save schema v9 and ordered v4-to-v5/v5-to-v6/v6-to-v7/v7-to-v8/v8-to-v9 migrations, dockside modal wiring, Sounding Rig and historical-artifact persistence markers, generated-area revision/preflight wiring, regional profile IDs and assembly-definition references. A Tree-sitter C# parser checks syntax across all project C# files.
+The repository static validator checks required project files, pinned Unity / package versions, input action presence, save schema v10 and ordered v4-to-v5 through v9-to-v10 migrations, bounded permanent/recent wallet ledgers, catch-depth migration and persistence, dockside modal wiring, Sounding Rig and historical-artifact persistence markers, generated-area revision/preflight wiring, regional profile IDs and assembly-definition references. A Tree-sitter C# parser checks syntax across all project C# files.
 
 ## Licensed Unity verification workflow
 

@@ -63,7 +63,7 @@ namespace WhereTheSoundingsEnd.Narrative
     /// <summary>
     /// Canonical catalog and pure progression helpers for all Main Story quests (Acts I-IV)
     /// and Harbour Side Quests. Serializes directly into the existing SaveGameData.progress.quests
-    /// DTO (schema v9 untouched).
+    /// DTO (current schema v10).
     /// </summary>
     public static class QuestCatalogAndTrackerPolicy
     {

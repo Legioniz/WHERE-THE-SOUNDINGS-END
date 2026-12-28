@@ -1,7 +1,7 @@
 # Save Data Structure
 
 > Project: WHERE THE SOUNDINGS END  
-> Status: Runtime schema v9 implemented; Unity verification pending  
+> Status: Runtime schema v10 implemented in source; Unity verification pending  
 > Owner: Project lead  
 > Version: 0.4  
 > Last reviewed: 2026-11-14
@@ -26,7 +26,7 @@ Root DTO: SaveGameData.
 
 | Field | Purpose |
 |---|---|
-| schemaVersion | Migration version; currently 8 |
+| schemaVersion | Migration version; currently 10 |
 | slotNumber | Slot identity, assigned by the file service |
 | saveId | Stable unique identifier for this save record |
 | savedAtUtc | UTC ISO-8601 timestamp |
@@ -38,7 +38,7 @@ Root DTO: SaveGameData.
 | worldSeed | Campaign seed represented as a string to preserve exact integer text |
 | world | Simulation clock, region, weather, tide and disturbance |
 | player | Player transform, health and legacy whole-dollar currency field |
-| economy | Integer-cent USD wallet and processed transaction IDs for idempotency |
+| economy | Integer-cent USD wallet, permanent transaction IDs and recent UUID operation IDs for idempotency |
 | vessel | Starter vessel transform, physics velocity and future condition values |
 | inventory | Cargo stacks and equipment records |
 | progress | Discoveries, unlocked regions, quests, journal, NPC state, regional stocks, flags, cooldowns and random streams |
@@ -49,8 +49,8 @@ All content relationships use stable string IDs. Random stream state and increme
 
 - Vector3SaveData stores position, Euler rotation, and velocity as numeric x/y/z fields.
 - InventoryStackSaveData stores itemId, quantity, quality and freshness.
-- CargoPlacementSaveData stores each physical cargo instance, placement, quality, freshness and saleQuantity in its authored sale unit.
-- EconomySaveData stores walletCents, the bounded processedTransactionIds ledger, and per-vendor/item current stock, target stock and lastRestockDay. Schema-v8 saves created before market stock was introduced receive an empty stock list during normalization; each vendor seeds missing stock from its authored target and begins restocking from the current game day. VesselSaveData stores main fuel and a separately saved emergencyFuel reserve. A legacy zero-balance wallet with no transaction history receives the one-time $25.00 starting balance; transaction history prevents repeat grants.
+- CargoPlacementSaveData stores each physical cargo instance, placement, quality, freshness, saleQuantity, catch provenance, landed catch size and the fishing system's estimated catch depth (metres). A depth of 0 means unknown or a pre-schema-10 cargo record.
+- EconomySaveData stores walletCents, the permanent processedTransactionIds ledger, the rolling recentTransactionIds ledger (maximum 256), and per-vendor/item current stock, target stock and lastRestockDay. GUID-suffixed runtime operation IDs use the recent ledger; stable semantic one-time reward IDs remain permanent. Schema-v8 saves created before market stock was introduced receive an empty stock list during normalization; each vendor seeds missing stock from its authored target and begins restocking from the current game day. VesselSaveData stores main fuel and a separately saved emergencyFuel reserve. A legacy zero-balance wallet with no transaction history receives the one-time $25.00 starting balance; transaction history prevents repeat grants.
 - EquipmentSaveData stores slotId, itemId and condition.
 - QuestProgressSaveData and ObjectiveProgressSaveData preserve quest stage and objective progress.
 - JournalEntrySaveData preserves entry identity, interpretation and read state.
@@ -66,7 +66,9 @@ SaveGameData.CurrentSchemaVersion is authoritative.
 
 - Versions 0 through 5 are migrated in ordered steps. The v5-to-v6 migration initializes NPC memory ledgers and maps the old unused zero relationship baseline to neutral 50.
 - The v6-to-v7 migration initializes WorldSaveData.visitedRegionIds as an empty collection. It preserves existing ProgressSaveData.unlockedRegionIds; no legacy save is granted a region visit it did not record.
-- Version 7 is current.
+- The v7-to-v8 migration converts legacy whole-dollar currency to integer cents and adds sale quantity defaults.
+- The v8-to-v9 migration adds the independent historical-artifact inspection ledger.
+- The v9-to-v10 migration separates GUID-suffixed runtime operations into a 256-entry recent idempotency window, retains semantic one-time IDs in the permanent ledger, and initializes the new catchDepthMetres field to 0 (unknown) for existing cargo.
 - A version greater than the running build's current version is rejected. It must never be loaded and rewritten by an older executable.
 - Each future schema increase must add an explicit migration step and an Edit Mode test that loads a fixture from the previous version.
 
@@ -74,7 +76,7 @@ Do not repurpose an existing field with a new meaning. Add a new field, migrate,
 
 ## NPC relationship persistence
 
-Save schema v9 is the current save contract and retains schema v8 economy records while extending each NPC state record with `relationshipMemoryIds`, a per-resident list capped at 128 stable event IDs. Validation rejects null/oversized ledgers, duplicate or malformed IDs, and more than 4096 remembered events across the save.
+Schema v9 introduced NPC relationship-memory persistence. Schema v10 retains that state while extending each cargo placement with estimated catch-depth provenance and splitting wallet idempotency into permanent and recent ledgers. Each NPC state record still carries `relationshipMemoryIds`, a per-resident list capped at 128 stable event IDs. Validation rejects null/oversized ledgers, duplicate or malformed IDs, and more than 4096 remembered events across the save.
 
 Schema 5 NPC relationship scores were not modified by gameplay and used zero as their original default. The v5-to-v6 migration maps an empty or zero legacy score to neutral 50, initializes each memory list, and preserves any non-zero score. Later saves store the score and event ledger together.
 
@@ -164,3 +166,20 @@ The Greyhaven field journal reuses `ProgressSaveData.journalEntries` and the exi
 - `ProgressSaveData.discoveredEntryIds` remains the compatibility/discovery index. On restore, field journal records and discovery IDs are reconciled so saves created before the journal UI can still show previously discovered item IDs, with missing metadata displayed as unknown / date not recorded.
 
 The fishing and Sounding Rig save participants replace only entries in their own `field-discovery:` and `field-finding:` namespaces during capture. Quest, narrative and other journal records remain untouched. The field journal reads from the generated cargo catalogue and never fabricates a specimen or salvage entry that has not been secured.
+
+
+## Wallet transaction idempotency and catch-depth provenance — schema v10
+
+### Wallet ledgers
+
+- `processedTransactionIds` is the permanent ledger for stable semantic operations such as research submissions, order payouts and one-time contract rewards. It remains bounded at 2,048 entries.
+- `recentTransactionIds` is a FIFO ledger capped at 256 entries for GUID-backed runtime operations such as catch fines, event payouts/seizures, market sales and repeated services.
+- `EconomyWalletController.TryApplyTransaction` classifies a transaction as transient only when its final segment is a non-empty 32-character GUID in `N` format. All other valid IDs remain permanent.
+- A retry with the same ID is rejected while that ID remains in its respective ledger. Evicted UUID entries are safe to forget because each runtime operation creates a fresh GUID; callers must reuse the same GUID for retries of the same operation.
+- Migration from schema 9 partitions legacy GUID-backed IDs into the newest 256 recent entries and preserves all non-GUID semantic IDs in the permanent ledger.
+
+### Catch depth
+
+`CargoPlacementSaveData.catchDepthMetres` records the fishing system's estimated depth at the moment the catch is landed. The value is validated as finite and within 0–10,000 metres. Zero means unknown, including all cargo caught under schemas 1–9; migration does not infer historical depth from a species profile or region.
+
+The Hollow Trench ledger now requires a legal, non-aberrant DeepWater fish whose recorded estimated catch depth is at least 120 metres and lies inside the species' authored minimum/maximum depth range. Legacy cargo with depth 0 cannot retroactively satisfy this objective.

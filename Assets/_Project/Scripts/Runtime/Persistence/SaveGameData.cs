@@ -10,7 +10,7 @@ namespace WhereTheSoundingsEnd.Persistence
     [Serializable]
     public sealed class SaveGameData
     {
-        public const int CurrentSchemaVersion = 9;
+        public const int CurrentSchemaVersion = 10;
 
         public int schemaVersion;
         public int slotNumber;
@@ -53,6 +53,7 @@ namespace WhereTheSoundingsEnd.Persistence
         // USD is stored as integer cents to avoid floating-point wallet drift.
         public long walletCents;
         public List<string> processedTransactionIds = new List<string>();
+        public List<string> recentTransactionIds = new List<string>();
         public List<MarketStockSaveData> marketStocks = new List<MarketStockSaveData>();
     }
 
@@ -190,6 +191,7 @@ namespace WhereTheSoundingsEnd.Persistence
         public bool catchLegal = true;
         public string catchLegalityReason = string.Empty;
         public float catchSizeKg;
+        public float catchDepthMetres;
     }
 
     [Serializable]
@@ -339,6 +341,7 @@ namespace WhereTheSoundingsEnd.Persistence
     public static class SaveGameDataMigration
     {
         public const int MaximumCollectionEntries = 2048;
+        public const int RecentTransactionIdCapacity = 256;
         public const int MaximumStringLength = 4096;
         public const int MaximumNpcRelationshipMemories = 128;
 
@@ -457,6 +460,43 @@ namespace WhereTheSoundingsEnd.Persistence
                         data.schemaVersion = 9;
                         break;
 
+                    case 9:
+                        NormalizeDefaults(data);
+                        // Split legacy UUID-backed operation IDs into a bounded recent window.
+                        // Non-UUID semantic IDs remain permanent to preserve one-time rewards.
+                        List<string> permanentTransactionIds = new List<string>();
+                        List<string> recentTransactionIds = new List<string>();
+                        for (int transactionIndex = 0;
+                             transactionIndex < data.economy.processedTransactionIds.Count;
+                             transactionIndex++)
+                        {
+                            string transactionId = data.economy.processedTransactionIds[transactionIndex];
+                            if (IsTransientTransactionId(transactionId))
+                            {
+                                if (recentTransactionIds.Count >= RecentTransactionIdCapacity)
+                                    recentTransactionIds.RemoveAt(0);
+                                recentTransactionIds.Add(transactionId);
+                            }
+                            else
+                            {
+                                permanentTransactionIds.Add(transactionId);
+                            }
+                        }
+                        data.economy.processedTransactionIds = permanentTransactionIds;
+                        data.economy.recentTransactionIds = recentTransactionIds;
+
+                        // Existing captures never stored the estimated water depth. Zero explicitly
+                        // means unknown; do not infer a depth from species metadata or region.
+                        for (int placementIndex = 0; placementIndex < data.inventory.placements.Count; placementIndex++)
+                        {
+                            CargoPlacementSaveData placement = data.inventory.placements[placementIndex];
+                            if (placement != null)
+                                placement.catchDepthMetres = 0f;
+                        }
+
+                        data.schemaVersion = 10;
+                        break;
+
                     default:
                         error = "No migration path exists for save schema version " + data.schemaVersion + ".";
                         return false;
@@ -535,6 +575,7 @@ namespace WhereTheSoundingsEnd.Persistence
                 data.dialogue.boolVariables.Count,
                 data.dialogue.completedNodeIds.Count,
                 data.economy.processedTransactionIds.Count,
+                data.economy.recentTransactionIds.Count,
                 data.economy.marketStocks.Count
             };
             for (int index = 0; index < collectionCounts.Length; index++)
@@ -542,6 +583,36 @@ namespace WhereTheSoundingsEnd.Persistence
                 if (collectionCounts[index] > MaximumCollectionEntries)
                 {
                     error = "The save contains an oversized collection at index " + index + ".";
+                    return false;
+                }
+            }
+
+            if (data.economy.recentTransactionIds.Count > RecentTransactionIdCapacity)
+            {
+                error = "The save contains an oversized recent transaction ledger.";
+                return false;
+            }
+
+            HashSet<string> transactionIds = new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0; index < data.economy.processedTransactionIds.Count; index++)
+            {
+                string id = data.economy.processedTransactionIds[index];
+                if (string.IsNullOrWhiteSpace(id) || id.Length > 128 ||
+                    !string.Equals(id, id.Trim(), StringComparison.Ordinal) ||
+                    IsTransientTransactionId(id) || !transactionIds.Add(id))
+                {
+                    error = "The save contains a malformed, transient or duplicate permanent transaction ID.";
+                    return false;
+                }
+            }
+            for (int index = 0; index < data.economy.recentTransactionIds.Count; index++)
+            {
+                string id = data.economy.recentTransactionIds[index];
+                if (string.IsNullOrWhiteSpace(id) || id.Length > 128 ||
+                    !string.Equals(id, id.Trim(), StringComparison.Ordinal) ||
+                    !IsTransientTransactionId(id) || !transactionIds.Add(id))
+                {
+                    error = "The save contains a malformed or duplicate recent transaction ID.";
                     return false;
                 }
             }
@@ -674,6 +745,8 @@ namespace WhereTheSoundingsEnd.Persistence
                     placement.rotationQuarterTurns > 3 ||
                     !IsFinite(placement.quality) || placement.quality < 0f || placement.quality > 1f ||
                     !IsFinite(placement.freshness) || placement.freshness < 0f || placement.freshness > 1f ||
+                    !IsFinite(placement.catchDepthMetres) ||
+                    placement.catchDepthMetres < 0f || placement.catchDepthMetres > 10000f ||
                     !IsValidCargoInstanceId(placement.instanceId) ||
                     !cargoInstanceIds.Add(placement.instanceId))
                 {
@@ -893,6 +966,21 @@ namespace WhereTheSoundingsEnd.Persistence
             return true;
         }
 
+        public static bool IsTransientTransactionId(string transactionId)
+        {
+            if (string.IsNullOrWhiteSpace(transactionId) ||
+                !string.Equals(transactionId, transactionId.Trim(), StringComparison.Ordinal))
+                return false;
+
+            int separator = transactionId.LastIndexOf('.');
+            string suffix = separator >= 0 ? transactionId.Substring(separator + 1) : transactionId;
+            if (suffix.Length != 32)
+                return false;
+
+            Guid parsed;
+            return Guid.TryParseExact(suffix, "N", out parsed) && parsed != Guid.Empty;
+        }
+
         private static bool IsFinite(float value)
         {
             return !float.IsNaN(value) && !float.IsInfinity(value);
@@ -981,6 +1069,7 @@ namespace WhereTheSoundingsEnd.Persistence
             if (data.dialogue == null) data.dialogue = new DialogueSaveData();
             if (data.economy == null) data.economy = new EconomySaveData();
             if (data.economy.processedTransactionIds == null) data.economy.processedTransactionIds = new List<string>();
+            if (data.economy.recentTransactionIds == null) data.economy.recentTransactionIds = new List<string>();
             if (data.economy.marketStocks == null) data.economy.marketStocks = new List<MarketStockSaveData>();
 
             if (data.player.position == null) data.player.position = new Vector3SaveData();

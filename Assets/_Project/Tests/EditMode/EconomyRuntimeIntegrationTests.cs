@@ -6,6 +6,7 @@ using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 using WhereTheSoundingsEnd.Economy;
 using WhereTheSoundingsEnd.Inventory;
+using WhereTheSoundingsEnd.Persistence;
 
 namespace WhereTheSoundingsEnd.Tests
 {
@@ -125,6 +126,55 @@ namespace WhereTheSoundingsEnd.Tests
 
             Assert.AreEqual(1, eventCount);
             Assert.AreEqual(2400L, wallet.WalletCents);
+        }
+
+        [Test]
+        public void WalletTransientTransactionsStayBoundedBeyondTheFormerHardLimit()
+        {
+            EconomyWalletController wallet = owner.AddComponent<EconomyWalletController>();
+            string firstId = null;
+            string lastId = null;
+            int operations = SaveGameDataMigration.MaximumCollectionEntries + 100;
+
+            for (int i = 0; i < operations; i++)
+            {
+                string transactionId = "event.test." + Guid.NewGuid().ToString("N");
+                if (i == 0) firstId = transactionId;
+                lastId = transactionId;
+                Assert.IsTrue(wallet.TryApplyTransaction(transactionId, 1L), "Transient transaction " + i + " was rejected.");
+            }
+
+            SaveGameData snapshot = SaveGameData.CreateNew(1, "greyhaven");
+            wallet.CaptureSaveData(snapshot);
+            Assert.AreEqual(0, snapshot.economy.processedTransactionIds.Count);
+            Assert.AreEqual(SaveGameDataMigration.RecentTransactionIdCapacity,
+                snapshot.economy.recentTransactionIds.Count);
+            Assert.IsFalse(wallet.HasProcessedTransaction(firstId), "An expired UUID must not occupy the rolling window.");
+            Assert.IsTrue(wallet.HasProcessedTransaction(lastId));
+            Assert.IsFalse(wallet.TryApplyTransaction(lastId, 1L), "A recent retry must not pay twice.");
+
+            string afterSnapshotId = "event.test." + Guid.NewGuid().ToString("N");
+            Assert.IsTrue(wallet.TryApplyTransaction(afterSnapshotId, 1L));
+            wallet.RestoreSaveData(snapshot);
+            Assert.IsTrue(wallet.HasProcessedTransaction(lastId));
+            Assert.IsFalse(wallet.HasProcessedTransaction(afterSnapshotId));
+            Assert.AreEqual(2500L + operations, wallet.WalletCents);
+        }
+
+        [Test]
+        public void WalletStableTransactionIdsRemainPermanentAcrossTheRecentWindow()
+        {
+            EconomyWalletController wallet = owner.AddComponent<EconomyWalletController>();
+            Assert.IsTrue(wallet.TryApplyTransaction("harbourmaster.research.specimen-01", 250L));
+            for (int i = 0; i < SaveGameDataMigration.RecentTransactionIdCapacity + 10; i++)
+                Assert.IsTrue(wallet.TryApplyTransaction("event.test." + Guid.NewGuid().ToString("N"), 1L));
+
+            SaveGameData snapshot = SaveGameData.CreateNew(1, "greyhaven");
+            wallet.CaptureSaveData(snapshot);
+            Assert.That(snapshot.economy.processedTransactionIds,
+                Does.Contain("harbourmaster.research.specimen-01"));
+            Assert.IsTrue(wallet.HasProcessedTransaction("harbourmaster.research.specimen-01"));
+            Assert.IsFalse(wallet.TryApplyTransaction("harbourmaster.research.specimen-01", 250L));
         }
 
         [Test]

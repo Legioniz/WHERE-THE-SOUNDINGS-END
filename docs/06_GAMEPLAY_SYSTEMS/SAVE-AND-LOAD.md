@@ -98,21 +98,19 @@ Implemented now:
 - Spatial cargo placements, damaged hold cells and equipment placements through SpatialCargoHold.
 - Action-driven day/time, panic and sea disturbance.
 - Hull/engine condition and wreck-site daily depletion.
-- Greyhaven NPC stable IDs, last activity IDs, region IDs, individual relationship scores and bounded relationship-event memory IDs through NpcAgent (schema v6 relationship memory, retained in schema v9).
+- Greyhaven NPC stable IDs, last activity IDs, region IDs, individual relationship scores and bounded relationship-event memory IDs through NpcAgent (schema v6 relationship memory, retained in current schema v10).
 - Yarn Spinner float, string and bool variables through YarnDialogueSaveParticipant (requires a DialogueRunner reference).
-- Sounding Rig survey pulse sequence, discovered phenomenon-site IDs, and evaluated opportunity IDs introduced in schema v5 and retained in current schema v9.
+- Sounding Rig survey pulse sequence, discovered phenomenon-site IDs, and evaluated opportunity IDs introduced in schema v5 and retained in current schema v10.
 
-Not yet connected because the corresponding gameplay systems do not exist in the current prototype:
+Not yet connected or only partially implemented:
 
-- Player character state and player inventory.
-- Sale transactions, regional market state and freshness decay (not yet implemented).
+- Player character state and player inventory; Greyhaven remains boat-operated and has no on-foot controller or walkable 3D interiors.
 - Dialogue presentation cursor and mid-line resume state.
-- Dynamic tide/current/weather simulation and authored audio mixer state.
-- Full quest, journal evidence and discovery progression; NPC dialogue now changes individual relationship scores and persists a bounded event-memory ledger, while structured world-action memories remain future work.
-- Regional fish stocks, creature states, threat state, encounter cooldowns and random stream ownership.
-- Persistent physical state for deep-ocean sites (brine-pool disturbance, vent/seep condition, hydrate stability, whale-fall succession); current site markers record discovery only.
-- A dedicated save confirmation prompt and clear player-facing autosave status indicator. The title/pause front end now exposes five manual slots, a separate autosave load path, save/load/delete actions and operation feedback; autosave itself is implemented.
-- Loading into a different scene automatically. The coordinator currently requires the target scene to be active before restoring its participants.
+- Dynamic tide/current simulation and authored audio mixer state.
+- The complete Acts I–IV campaign, structured world-action memories, and several regional side-quest objectives remain incomplete even though the Greyhaven Act I investigation and side-quest systems have runtime foundations.
+- Creature AI, living-population behaviour, threat state and full encounter simulation remain incomplete. Fish stock depletion/recovery and seeded random-stream ownership have save support, but are not a full creature simulation.
+- Persistent physical state for deep-ocean site hazards (brine-pool disturbance, vent/seep condition, hydrate stability, whale-fall succession); current site markers record discovery only.
+- Complete cross-scene restoration and end-to-end campaign-resume validation still require Unity acceptance. Manual slots, dedicated autosave, backup recovery and player-facing title/pause save/load operations are implemented.
 
 A field's presence in SaveGameData is a persistence contract, not proof that the related gameplay feature is implemented. Greyhaven's Editor builder generates its starter cargo definitions and configured DialogueRunner; a clean Unity bootstrap and runtime save/restore pass are still required to verify those generated references. Add a focused ISaveParticipant when each new system gains authoritative runtime state.
 
@@ -124,7 +122,7 @@ A field's presence in SaveGameData is a persistence contract, not proof that the
 
 ## Deep-ocean survey persistence
 
-Schema v5 introduced three survey fields to WorldSaveData; these fields remain part of the current schema v9. Schema v9 adds an independent inspectedHistoricalArtifactIds ledger; the v8-to-v9 migration initializes it empty without copying inspected phenomenon-site IDs:
+Schema v5 introduced three survey fields to WorldSaveData; these fields remain part of the current schema v10. Schema v9 introduced an independent inspectedHistoricalArtifactIds ledger; the v8-to-v9 migration initializes it empty without copying inspected phenomenon-site IDs. Schema v10 retains that ledger and adds bounded wallet UUID history plus catch-depth provenance:
 - soundingPulseCount: monotonic accepted-pulse sequence used in stable opportunity IDs;
 - discoveredPhenomenonSiteIds: stable site IDs already found by the player;
 - evaluatedSurveyOpportunityIds: recent opportunity IDs retained as a duplicate-evaluation guard.
@@ -152,5 +150,5 @@ The Harbour Inn Guest Ledger uses the existing `AutosaveController.RequestCheckp
 
 Historical archive persistence:
 - `WorldSaveData.inspectedHistoricalArtifactIds` stores stable artifact IDs read through `HistoricalArtifact`.
-- Schema v9 adds the list independently from `inspectedPhenomenonSiteIds`; older schema v8 saves receive an empty list.
+- Schema v9 introduced the list independently from `inspectedPhenomenonSiteIds`; the schema v10 migration preserves it unchanged.
 - `DeepOceanSiteInteractionController` owns both lists but does not merge their meaning. Artifact re-reads do not repeat discovery consequences or add survey disturbance.

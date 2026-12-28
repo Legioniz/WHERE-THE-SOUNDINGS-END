@@ -40,7 +40,7 @@ namespace WhereTheSoundingsEnd.Tests
             Assert.IsTrue(hold.TryPlaceFirstFit(
                 "TEST-CATCH-PROVENANCE", 1, 0.8f, 1f, out instanceId, 0.12f));
             Assert.IsTrue(hold.TrySetCatchLegality(instanceId, "greyhaven",
-                "StillFishing", 0.12f, false, "Below minimum landing weight."));
+                "StillFishing", 0.12f, 345f, false, "Below minimum landing weight."));
 
             SaveGameData data = SaveGameData.CreateNew(1, "greyhaven");
             hold.CaptureSaveData(data);
@@ -58,7 +58,20 @@ namespace WhereTheSoundingsEnd.Tests
             Assert.AreEqual("greyhaven", placement.catchRegionId);
             Assert.AreEqual("StillFishing", placement.catchTechniqueId);
             Assert.AreEqual(0.12f, placement.catchSizeKg, 0.0001f);
+            Assert.AreEqual(345f, placement.catchDepthMetres, 0.0001f);
             Assert.AreEqual("Below minimum landing weight.", placement.catchLegalityReason);
+        }
+
+        [Test]
+        public void CatchDepthRejectsNonFiniteOrOutOfRangeValues()
+        {
+            string instanceId;
+            Assert.IsTrue(hold.TryPlaceFirstFit(
+                "TEST-CATCH-PROVENANCE", 1, 0.8f, 1f, out instanceId));
+            Assert.IsFalse(hold.TrySetCatchLegality(
+                instanceId, "greyhaven", "StillFishing", 0.12f, float.NaN, true, string.Empty));
+            Assert.IsFalse(hold.TrySetCatchLegality(
+                instanceId, "greyhaven", "StillFishing", 0.12f, 10001f, true, string.Empty));
         }
 
         private static void SetPrivateField<T>(object target, string fieldName, T value)

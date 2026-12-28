@@ -1,8 +1,8 @@
 # Economy and Vessel Integration Audit
 
-**Audit baseline:** `main` at `b138f899983501c847c89357e62ded647b5e8fda`  
+**Historical audit baseline:** `main` at `b138f899983501c847c89357e62ded647b5e8fda`  
 **Current implementation branch:** `feature/seafood-legality-regional-markets-balance-20261114`  
-**Scope:** Runtime dependencies and generated-scene wiring for vessel propulsion, fuel, equipment, fishing, cargo, market/vendor transactions, research permits, dockside UI, telemetry, and save/restore.
+**Scope:** Historical runtime dependency audit for vessel propulsion, fuel, equipment, fishing, cargo, market/vendor transactions, research permits, dockside UI, telemetry, and save/restore. Its schema-v8 statements describe that audit snapshot; current main is schema v10.
 
 ## Executive result
 
@@ -22,7 +22,7 @@ The audit found one cross-system reliability defect: wallet and fuel events used
 | Harbourmaster contracts → salvage → wallet | The dockside hub attaches/resolves the contract controller, exposes accept/complete actions, and the controller commits one salvage placement with its wallet reward and persists active/completed state. |
 | Sounding discoveries → research → chart/harvest permits | Research requirements read confirmed Sounding Rig discoveries; evidence removal and stipend payment are committed together; successful submissions grant chart and harvest permits without marking a region visited or exposing hidden locations. |
 | Wallet/fuel/catches → expedition telemetry | Telemetry subscribes to committed wallet transactions and actual fuel-consumption events, starts on propulsion, records catch legality and departure loadout, and closes after a dockside service session. Up to 50 samples are grouped by destination and loadout band. |
-| Runtime state → save | Wallet ledger, market stock, fuel reserve, equipment condition, research submission state, chart permits, and active/completed expedition accounting use existing schema-v8 save fields or namespaced progress flags. |
+| Runtime state → save (historical audit snapshot) | Wallet ledger, market stock, fuel reserve, equipment condition, research submission state, chart permits, and active/completed expedition accounting used then-existing schema-v8 save fields or namespaced progress flags. Current main uses schema v10, including permanent/recent wallet idempotency ledgers and cargo catch-depth provenance. |
 | Generated vessel → dockside UI | The Greyhaven builder attaches the vessel controllers; `DocksideHubController` resolves the same vessel components and exposes sales, purchases, research, repairs, equipment installation/storage, inspection, and telemetry. |
 
 ## Hardening changes in this audit
@@ -76,3 +76,8 @@ Regional market factors are applied at the destination market, and runtime stock
 Expedition telemetry now records up to 50 completed samples segmented by destination and departure loadout band. The dockside report shows average net, average/median net per game-hour, net-hour spread, fuel and legal-catch rate. The source does not automatically rebalance prices. The controlled test protocol and provisional target envelopes are in the Economy Balancing document; no Unity playtest results have been fabricated.
 
 Repository validation checks catalog completeness/parity, legality policy, cargo provenance persistence, permit progression, market policy, seaweed technique and telemetry sampling. Static checks do not prove Unity compilation, Editor builder execution, Edit Mode/Play Mode success or runtime market access. Those remain mandatory.
+
+
+## Current-main follow-up — schema v10
+
+This audit's original baseline predates the present save contract. Current main is schema v10: UUID-backed runtime transaction IDs use a persisted 256-entry recent ledger while stable one-time rewards remain in the permanent ledger; landed catches persist estimated depth, with legacy depth 0 (unknown). See [Save Data Structure](../08_TECHNICAL_DESIGN/SAVE-DATA-STRUCTURE.md) for the authoritative v9-to-v10 migration and current field meanings.

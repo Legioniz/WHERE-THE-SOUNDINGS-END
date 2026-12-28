@@ -50,11 +50,11 @@ Status terms are deliberately strict: **implemented** means source/data is prese
 | Cargo and vessel condition | Connected source foundation; Unity unverified | Spatial cargo, catch sale quantities/provenance, equipment slots and durability, hull/engine/hold damage, fuel, repair services, wallet transactions and market persistence are connected. Full expedition balance and in-Editor transaction/save validation remain open. |
 | Sounding Rig and acoustic signals | Implemented foundation; unverified | Regional survey profiles, signal confidence, repeated-ping verification, authored site markers, acoustic event publishing/listening and save participation exist. |
 | Greyhaven NPCs | Partial foundation; unverified | Four residents, stable IDs, time-based schedules, waypoint movement, Yarn dialogue and relationship persistence exist. A persistent dockside hub routes the four resident conversations through existing Yarn nodes and relationship gates. Obstacle-aware navigation and quest/world-state progression remain incomplete. |
-| Persistence | Implemented runtime foundation; integration incomplete | Five manual JSON slots, a separate autosave, backups, schema v9 migrations, save participants and a title/pause save/load UI exist. Historical artifact inspection now has its own ledger; automatic cross-scene restore and complete campaign resume flow remain unverified/incomplete. |
+| Persistence | Implemented runtime foundation; integration incomplete | Five manual JSON slots, a separate autosave, backups, schema v10 migrations, save participants and a title/pause save/load UI exist. Historical artifact inspection now has its own ledger; automatic cross-scene restore and complete campaign resume flow remain unverified/incomplete. |
 | Player interface | Connected prototype; Unity UX unverified | UI Toolkit field HUD, cargo inventory, dialogue/relationship meter, title/pause/save/load/settings, regional discovery chart, seven-location dockside hub and source-integrated market/service/contract/research panels exist. Full quest UI, complete controller navigation, responsive usability and accessibility acceptance remain open. |
 | Creature AI and living population | Planned / not established in runtime | The repository has design documents, but no complete creature perception/behavior or population simulation runtime. |
 | Economy | Connected source implementation; physical destination access and Unity validation open | The generated catalogue has 155 scheduled seafood records. Regional/habitat eligibility, catch legality and persisted provenance, harvest permits, destination-specific market factors and per-region stock, atomic sales/purchases, fuel, repairs, equipment, contracts, research and up-to-50-sample expedition telemetry are wired in source. Greyhaven is the only generated physical market; other destination terminals, Unity verification and measured balance playtests remain open. |
-| Historical archive | Six Greyhaven records implemented in source; Unity unverified | Stable map, tool, letter, logbook, photograph and survey-equipment anchors use dockside/direct inspection and a separate schema-v9 ledger. The five non-Greyhaven families remain proposals. |
+| Historical archive | Six Greyhaven records implemented in source; Unity unverified | Stable map, tool, letter, logbook, photograph and survey-equipment anchors use dockside/direct inspection and a separate inspection ledger introduced in schema v9 and retained by current schema v10. The five non-Greyhaven families remain proposals. |
 | Quests and regional travel | Planned / partial design | No complete quest campaign or interconnected regional travel system is established in runtime. |
 | Environments and assets | Generated greybox; area streaming source implemented; Editor preflight updated | Editor builders construct Greyhaven terrain, services, maritime props, six static additive areas and deep-water sandbox scenes. Generated scenes/build settings/package lock and broad stable .meta coverage are still not committed; clean import, rebuild, visual review and streaming execution remain open. |
 
@@ -165,7 +165,7 @@ Artifacts are collider-free and add no runtime scripts, rigidbodies, lights, sav
 
 ### Historical artifact inspection — 2026-11-14
 
-Six Greyhaven artifact anchors (map, tool, letter, logbook, photograph and survey equipment) are generated beneath a persistent scene root; their greybox visual props remain beneath the correct environment/streamed-area roots. `HistoricalArtifact` is a standalone Unity MonoBehaviour with a stable script asset identity. Chart, tool roll, keeper ledger and photograph are exposed through dockside furniture archive entries, while the landing letter and wreck recorder use direct Interact inspection. DocksideHubController runs before the direct inspector to prevent input races. A separate schema-v9 ledger stores inspected artifact IDs; the v8-to-v9 migration initializes it empty and preserves inspected phenomenon-site IDs.
+Six Greyhaven artifact anchors (map, tool, letter, logbook, photograph and survey equipment) are generated beneath a persistent scene root; their greybox visual props remain beneath the correct environment/streamed-area roots. `HistoricalArtifact` is a standalone Unity MonoBehaviour with a stable script asset identity. Chart, tool roll, keeper ledger and photograph are exposed through dockside furniture archive entries, while the landing letter and wreck recorder use direct Interact inspection. DocksideHubController runs before the direct inspector to prevent input races. A separate inspection ledger stores inspected artifact IDs; the v8-to-v9 migration introduced it empty and schema v10 retains it while adding wallet recent-operation history and estimated catch-depth provenance.
 
 The five non-Greyhaven artifact families are design proposals only. CI static validation and syntax parsing must pass, but Unity script import, regenerated scene persistence, Play Mode first/repeat read, save/load and area-unload review remain required.
 
@@ -185,7 +185,7 @@ This is **source integration**, not verified game behavior. The generated Greyha
 
 ## 6. Historical archive and generated-area revision update — 2026-11-15
 
-The six Greyhaven historical artifact anchors, dockside archive actions, direct close-range inspection and independent schema-v9 read ledger remain integrated in source. The other five regional artifact sets remain design proposals.
+The six Greyhaven historical artifact anchors, dockside archive actions, direct close-range inspection and independent read ledger introduced in schema v9 (retained in schema v10) remain integrated in source. The other five regional artifact sets remain design proposals.
 
 The generated-area revision preflight advances the static-area content revision to 5, opens each generated additive scene during initialization, and checks its single root, stable area ID, content revision and render-asset integrity. Missing, stale or invalid scenes require confirmation before all six area scenes and the Greyhaven blockout are regenerated. A regression suite covers exact ID/revision matching and stale/wrong-area rejection.
 
@@ -209,7 +209,7 @@ The PR #31 workflow passed repository safeguards, project integrity and C# synta
 
 The Greyhaven quest controller had no assigned DialogueRunner in the generated scene, so its Yarn-variable synchronization could not read the sounding-job or four clue flags. In addition, the Harbourmaster's all-clues dialogue branch did not set a final comparison flag, and the quest controller's existing comparison-completion method had no caller. The Quest Log also treated four clues as completed even while the controller stage was only ReadyToCompare.
 
-**Source correction:** the generated builder now injects the active DialogueRunner into GreyhavenQuestController; the controller synchronizes the four clue flags and a dedicated comparison flag; only the Harbourmaster's all-four-clues comparison sets that flag; the Quest Log differentiates READY from DONE and keeps Act II locked until the comparison is recorded. The Yarn variable remains inside the existing dialogue save participant, and the quest uses the existing schema-v9 quest DTO. No save-schema migration or stable-ID change was introduced.
+**Source correction:** the generated builder now injects the active DialogueRunner into GreyhavenQuestController; the controller synchronizes the four clue flags and a dedicated comparison flag; only the Harbourmaster's all-four-clues comparison sets that flag; the Quest Log differentiates READY from DONE and keeps Act II locked until the comparison is recorded. The Yarn variable remains inside the existing dialogue save participant, and the quest used the existing schema-v9 quest DTO at the time of that repair. No save-schema migration or stable-ID change was introduced by PR #49; the later schema-v10 migration preserves that quest DTO.
 
 **Regression coverage:** Edit Mode source test distinguishes ready-to-compare / active from recorded / completed; repository validation now checks the Yarn flag, Harbourmaster-only completion branch, DialogueRunner wiring and Quest Log status distinction.
 
@@ -245,3 +245,18 @@ The old `MajorUpdateCoordinator.CheckNightCrossingQuest` awarded the Lighthouse 
 **Regression coverage:** seven deterministic Edit Mode cases and repository-validator guards cover route order, readiness, mooring speed, dawn, retry and terminal completion.
 
 **Verification boundary:** static CI does not execute the boat or generated scene. Unity Edit Mode, Play Mode, scene rebuild and save/reload smoke tests remain required.
+
+
+## 12. 2026-12-28 — Wallet ledger exhaustion and estimated catch-depth provenance
+
+### AUD-19 | P1 | Repeated runtime operations could exhaust the wallet ledger; deep quest credit used species range as a proxy
+
+The wallet previously stored every transaction ID in one permanent list capped at 2,048. Repeated dynamic sales, repairs, fines and maritime event payouts therefore consumed the same finite space as once-only semantic rewards; after the cap, all new wallet operations were rejected.
+
+Schema v10 separates stable semantic IDs from GUID-backed runtime operation IDs. Permanent IDs remain in the 2,048-entry ledger. GUID-backed operations use a persisted FIFO window capped at 256, with duplicate checks across both ledgers. Schema 9 migration partitions legacy GUID-backed IDs, retaining the most recent 256 and preserving semantic IDs.
+
+The fishing system already resolved `estimatedDepth` when a line was deployed but did not save it with the landed catch. The deep ledger therefore used species maximum depth rather than the estimated depth of the individual catch. Schema v10 adds `catchDepthMetres` to cargo DTOs and the runtime hold; fishing stores the estimated catch depth and validation restricts it to finite values from 0 through 10,000 m. Legacy depth is 0 (unknown). The Hollow Trench quest now requires recorded estimated depth >=120 m and within the species-authored depth range.
+
+**Regression coverage:** Edit Mode tests exercise more than 2,048 GUID-backed transactions, bounded window eviction, retry rejection, restore behavior, schema 9 partitioning, unknown legacy depth and estimated-depth quest eligibility. Repository validation enforces the v9-to-v10 migration, provenance write/restore and test cases.
+
+**Verification boundary:** GitHub static checks do not run wallet transactions or fishing in Unity. Unity Editor semantic compile, Edit Mode execution, catch-depth Play Mode calibration and save/load tests remain required.

@@ -278,8 +278,8 @@ def main() -> int:
                 failures.append("Input action/binding identifiers must be unique.")
 
         save_source = (ROOT / "Assets/_Project/Scripts/Runtime/Persistence/SaveGameData.cs").read_text(encoding="utf-8")
-        if "CurrentSchemaVersion = 9" not in save_source:
-            failures.append("SaveGameData schema must be version 9 after historical artifact inspection persistence.")
+        if "CurrentSchemaVersion = 10" not in save_source:
+            failures.append("SaveGameData schema must be version 10 after bounded wallet history and catch-depth provenance.")
 
         if "case 4:" not in save_source or "data.schemaVersion = 5;" not in save_source:
             failures.append("SaveGameData is missing the schema 4 to 5 atmosphere-state migration.")
@@ -291,6 +291,11 @@ def main() -> int:
             failures.append("SaveGameData is missing the schema 7 to 8 economy wallet migration.")
         if "case 8:" not in save_source or "data.schemaVersion = 9;" not in save_source or "inspectedHistoricalArtifactIds" not in save_source:
             failures.append("SaveGameData is missing the schema 8 to 9 historical artifact inspection migration.")
+        if ("case 9:" not in save_source or "data.schemaVersion = 10;" not in save_source or
+                "RecentTransactionIdCapacity" not in save_source or
+                "catchDepthMetres = 0f" not in save_source or
+                "IsTransientTransactionId" not in save_source):
+            failures.append("SaveGameData is missing the schema 9 to 10 wallet-ledger/catch-depth migration.")
 
         for required_text in (
             "weatherRemainingGameSeconds", "weatherShiftCooldownGameSeconds",
@@ -1272,7 +1277,9 @@ def main() -> int:
             "TransactionApplied", "Delegate[] listeners = handler.GetInvocationList()",
             "((Action<string, long, long>)listeners[i])",
             "Wallet transaction listener failed:",
-            "HasProcessedTransaction", "ISaveParticipant", "ISaveDataValidator",
+            "HasProcessedTransaction", "TryApplyTransientTransaction",
+            "recentTransactionIds.Add(transactionId)",
+            "RecentTransactionIdCapacity", "ISaveParticipant", "ISaveDataValidator",
         ):
             if required_text not in wallet_source:
                 failures.append(f"EconomyWalletController is missing transaction integration safeguard: {required_text}")
@@ -1399,14 +1406,34 @@ def main() -> int:
                 failures.append(f"CatchLegalityPolicy is missing an authored legality rule: {required_text}")
 
         save_source = (ROOT / "Assets/_Project/Scripts/Runtime/Persistence/SaveGameData.cs").read_text(encoding="utf-8")
-        for required_text in ("catchRegionId", "catchTechniqueId", "catchLegal", "catchLegalityReason", "catchSizeKg"):
+        for required_text in ("catchRegionId", "catchTechniqueId", "catchLegal", "catchLegalityReason", "catchSizeKg", "catchDepthMetres"):
             if required_text not in save_source:
                 failures.append(f"CargoPlacementSaveData is missing catch provenance: {required_text}")
 
         cargo_source = (ROOT / "Assets/_Project/Scripts/Runtime/Inventory/SpatialCargoHold.cs").read_text(encoding="utf-8")
-        for required_text in ("TrySetCatchLegality", "catchRegionId = item.catchRegionId", "catchLegal = string.IsNullOrWhiteSpace(saved.catchRegionId) || saved.catchLegal"):
+        for required_text in (
+            "TrySetCatchLegality", "catchDepthMetres = item.catchDepthMetres",
+            "catchDepthMetres = saved.catchDepthMetres",
+            "IsFinite(saved.catchDepthMetres)",
+        ):
             if required_text not in cargo_source:
-                failures.append(f"SpatialCargoHold is missing catch provenance persistence: {required_text}")
+                failures.append(f"SpatialCargoHold is missing catch depth provenance persistence: {required_text}")
+        fishing_source = (ROOT / "Assets/_Project/Scripts/Runtime/World/FishingSystemDirector.cs").read_text(encoding="utf-8")
+        if "size, estimatedDepth, legality.IsLegal, legality.Reason" not in fishing_source:
+            failures.append("FishingSystemDirector must persist the actual estimated depth with catch legality metadata.")
+        quest_progress_source = (ROOT / "Assets/_Project/Scripts/Runtime/Narrative/QuestCargoProgressPolicy.cs").read_text(encoding="utf-8")
+        if "catchDepthMetres >= 120f" not in quest_progress_source or "catchDepthMetres <= speciesMaximumDepthMetres" not in quest_progress_source:
+            failures.append("Deep-catch quest eligibility must use actual recorded catch depth and species depth range.")
+        quest_progress_tests = (ROOT / "Assets/_Project/Tests/EditMode/QuestCargoProgressPolicyTests.cs").read_text(encoding="utf-8")
+        if "DeepCatchLedger_RequiresLegalDeepwaterFishInHollowTrench" not in quest_progress_tests:
+            failures.append("Deep catch depth policy regression test is missing.")
+        schema_tests = (ROOT / "Assets/_Project/Tests/EditMode/SaveSchemaTenMigrationTests.cs").read_text(encoding="utf-8")
+        for required_test in (
+            "SchemaNineMigrationSplitsUuidOperationsAndMarksOldCatchDepthUnknown",
+            "CurrentSchemaRejectsMalformedRecentTransactionIds",
+        ):
+            if f"void {required_test}()" not in schema_tests:
+                failures.append(f"Save schema 10 migration tests are missing: {required_test}")
 
         chart_controller_source = (ROOT / "Assets/_Project/Scripts/Runtime/World/RegionalChartController.cs").read_text(encoding="utf-8")
         for required_text in ("HasPermit", "GetPermittedHarvestNames", "IsChartRegionId"):
@@ -1631,6 +1658,8 @@ def main() -> int:
             "WalletListenerFailureDoesNotSuppressLaterListenersOrRollbackPayment",
             "FuelListenerFailureDoesNotSuppressLaterListenersOrChangeConsumedAmount",
             "WalletRejectsDuplicateTransactionWithoutEmittingSecondEvent",
+            "WalletTransientTransactionsStayBoundedBeyondTheFormerHardLimit",
+            "WalletStableTransactionIdsRemainPermanentAcrossTheRecentWindow",
         ):
             if f"void {required_test}()" not in economy_tests:
                 failures.append(f"EconomyRuntimeIntegrationTests is missing integration regression: {required_test}")

@@ -55,17 +55,26 @@ namespace WhereTheSoundingsEnd.Tests.EditMode
         public void DeepCatchLedger_RequiresLegalDeepwaterFishInHollowTrench()
         {
             Assert.That(QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater, 300f, true, false), Is.True);
+                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater,
+                220f, 180f, 300f, true, false), Is.True);
             Assert.That(QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                "greyhaven", CargoItemCategory.Fish, FishHabitat.DeepWater, 300f, true, false), Is.False);
+                "greyhaven", CargoItemCategory.Fish, FishHabitat.DeepWater,
+                220f, 180f, 300f, true, false), Is.False);
             Assert.That(QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.Nearshore, 300f, true, false), Is.False);
+                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.Nearshore,
+                220f, 180f, 300f, true, false), Is.False);
             Assert.That(QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater, 80f, true, false), Is.False);
+                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater,
+                80f, 0f, 300f, true, false), Is.False);
             Assert.That(QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater, float.NaN, true, false), Is.False);
+                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater,
+                float.NaN, 0f, 300f, true, false), Is.False);
             Assert.That(QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater, 300f, false, false), Is.False);
+                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater,
+                350f, 120f, 300f, true, false), Is.False);
+            Assert.That(QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
+                "the_hollow_trench", CargoItemCategory.Fish, FishHabitat.DeepWater,
+                220f, 180f, 300f, false, false), Is.False);
         }
     }
 }

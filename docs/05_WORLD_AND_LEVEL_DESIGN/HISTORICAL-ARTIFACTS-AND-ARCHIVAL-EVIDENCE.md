@@ -159,7 +159,7 @@ The Trench is not an archival warehouse or abandoned research base. Instruments 
 - Reading an artifact does not reveal a region, place a chart mark, grant a bearing, update a quest, change an NPC relationship or create a generic journal collectible.
 - Re-reading an artifact reports that it has been examined before and does not duplicate persistent state.
 - Artifact inspection does not apply the one-time sea-disturbance consequence used by first-time phenomenon-site inspection.
-- Save schema v9 adds `WorldSaveData.inspectedHistoricalArtifactIds`. The v8-to-v9 migration creates an empty list for older saves; it never copies sonar-site IDs into the artifact ledger.
+- Save schema v9 introduced `WorldSaveData.inspectedHistoricalArtifactIds`. The v8-to-v9 migration creates an empty list for older saves; schema v10 retains it unchanged and adds wallet recent-operation history and catch-depth provenance. The artifact migration never copies sonar-site IDs into the archive ledger.
 - Keep existing save backups, schema validation limits and transactional restore semantics. Do not serialize GameObject references, object names or hierarchy paths as artifact identity.
 
 Direct lower-landing and wreck inspections use the existing field-note panel. Dockside archive entries show the same record in the furniture detail panel. DocksideHubController executes before the direct inspector so an accessible dockside menu takes priority over a competing Interact action. A later UI pass may improve pagination, document zoom and accessibility, but it must preserve the boat-only interaction model until an on-foot controller is deliberately approved.

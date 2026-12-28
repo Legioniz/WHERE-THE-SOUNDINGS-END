@@ -2,7 +2,7 @@
 
 > Project: **WHERE THE SOUNDINGS END**
 > Engine baseline: Unity `6000.3.28f1`, URP `17.3.0`, Input System `1.20.1`, Addressables `2.10.3`, Yarn Spinner `v3.2.8`
-> Save schema: **`v9`** (unchanged / backward-compatible)
+> Save schema at this historical major-update baseline: **`v9`**. Current main has advanced to schema **`v10`** through an ordered v9-to-v10 migration.
 
 ## Highlights
 
