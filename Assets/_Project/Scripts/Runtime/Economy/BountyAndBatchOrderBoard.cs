@@ -295,7 +295,7 @@ namespace WhereTheSoundingsEnd.Economy
             DrawSolid(new Rect(rect.xMax - thickness, rect.y, thickness, rect.height), color);
         }
 
-public void CaptureSaveData(SaveGameData data)
+        public void CaptureSaveData(SaveGameData data)
         {
             if (data == null || data.progress == null)
                 throw new ArgumentNullException(nameof(data), "Save data must contain progress state.");
