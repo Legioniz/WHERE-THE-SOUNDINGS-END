@@ -145,7 +145,8 @@ namespace WhereTheSoundingsEnd.Core
                         questLog.AdvanceQuestProgress("side.mara.fresh_haul", 1);
 
                     if (def != null && QuestCargoProgressPolicy.ShouldCountDeepCatchLedger(
-                            catchRegionId, def.Category, def.Habitats, def.MaximumDepthMetres,
+                            catchRegionId, def.Category, def.Habitats, p.catchDepthMetres,
+                            def.MinimumDepthMetres, def.MaximumDepthMetres,
                             p.catchLegal, isAberrant))
                         questLog.AdvanceQuestProgress("side.mara.deep_catch_ledger", 1);
                 }
