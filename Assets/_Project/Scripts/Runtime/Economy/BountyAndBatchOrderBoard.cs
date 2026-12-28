@@ -149,7 +149,7 @@ namespace WhereTheSoundingsEnd.Economy
                 matchingInstanceIds,
                 () => wallet.TryApplyTransaction(transactionId, delta),
                 out removed);
-            if (!committed || removed == null || removed.Count != matchingInstanceIds.Count)
+            if (!committed)
             {
                 lastNotice = "The order could not be committed. Cargo and delivery progress remain unchanged.";
                 return false;
@@ -383,8 +383,8 @@ namespace WhereTheSoundingsEnd.Economy
                 }
             }
 
-            // Schema 10 introduced the explicit board flag. Recover the best available
-            // progress from permanent order payout keys in older saves that predate it.
+            // Saves written before this board flag existed can recover the best available
+            // progress from their permanent order payout keys.
             if (data.economy == null || data.economy.processedTransactionIds == null)
                 return;
 
