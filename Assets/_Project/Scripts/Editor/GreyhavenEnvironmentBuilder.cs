@@ -1134,7 +1134,9 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
                 new DocksideLocationDefinition(
                     "greyhaven.dock", "Main Dock", "Mooring and harbour approach",
                     "The familiar working end of Greyhaven: damp timber, mooring lines, tide marks and the fixed harbour chart. The vessel remains your point of access; no disembarking is required.",
-                    new Vector3(0f, 0f, 12f), 26f, string.Empty, null,
+                    WhereTheSoundingsEnd.Narrative.LighthouseNightCrossingPolicy.HarbourApproachPoint,
+                    WhereTheSoundingsEnd.Narrative.LighthouseNightCrossingPolicy.HarbourApproachRadius,
+                    string.Empty, null,
                     new List<DocksideFurnitureOption>
                     {
                         new DocksideFurnitureOption("dock.tide-register", "Tide Register",
@@ -1216,7 +1218,9 @@ ALG-008|Sea grape / Caulerpa|1.98|SEAWEED|greyhaven,the_shallows,the_drowned_par
                 new DocksideLocationDefinition(
                     "greyhaven.lighthouse", "Western Lighthouse", "Beacon and keeper's records",
                     "The lighthouse stands on the western headland above the outer approach. Its beacon mechanism and keeper's log can be inspected from the vessel; the tower is not a walkable interior.",
-                    new Vector3(-86f, 0f, -22f), 27f, string.Empty, null,
+                    WhereTheSoundingsEnd.Narrative.LighthouseNightCrossingPolicy.LighthouseApproachPoint,
+                    WhereTheSoundingsEnd.Narrative.LighthouseNightCrossingPolicy.LighthouseApproachRadius,
+                    string.Empty, null,
                     new List<DocksideFurnitureOption>
                     {
                         new DocksideFurnitureOption("lighthouse.beacon", "Beacon Mechanism",
