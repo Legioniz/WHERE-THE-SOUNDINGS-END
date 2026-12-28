@@ -92,7 +92,7 @@ namespace WhereTheSoundingsEnd.Tests
 
             string error;
             Assert.That(SaveGameDataMigration.TryPrepare(legacy, out error), Is.True, error);
-            Assert.That(legacy.schemaVersion, Is.EqualTo(8));
+            Assert.That(legacy.schemaVersion, Is.EqualTo(SaveGameData.CurrentSchemaVersion));
             Assert.That(legacy.economy.walletCents, Is.EqualTo(4200L));
             Assert.That(legacy.player.currency, Is.EqualTo(42));
         }
